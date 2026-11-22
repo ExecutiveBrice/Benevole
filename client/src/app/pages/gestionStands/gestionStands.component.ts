@@ -210,7 +210,11 @@ updateCroisement(croisement: Croisement,benevole :Benevole, stand: Stand) {
 }
 
   async exportAsXLSX() {
-    this.excelService.multiExportAsExcelFile(this.stands, 'Stands');
+    try {
+      await this.excelService.multiExportAsExcelFile(this.stands, 'Stands');
+    } catch {
+      this.toastr.error('Impossible de télécharger le fichier Excel. Vérifiez votre connexion puis réessayez.', 'Export Excel');
+    }
 
   }
 

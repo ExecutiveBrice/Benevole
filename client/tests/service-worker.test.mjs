@@ -92,7 +92,7 @@ function shellFixture() {
     },
   };
   const caches = { open: async name => {
-    assert.equal(name, 'benevoles-shell-v7');
+    assert.equal(name, 'benevoles-shell-v8');
     return cache;
   } };
   return { base, entries, fetched, html, fetch, caches, cache,
@@ -147,7 +147,7 @@ test('affiche immédiatement la version complète en cache pendant une connexion
   }
 });
 
-test('prépare les imports directs, transitifs et dynamiques avant de publier le HTML', async () => {
+test('prépare les imports statiques transitifs sans précharger les pages différées', async () => {
   const fixture = shellFixture();
   const scripts = {
     'main-ABC.js': 'import "./chunk-SIDE.js"; export { x } from "./chunk-SHARED.js"; import("./chunk-LAZY.js");',
@@ -165,7 +165,10 @@ test('prépare les imports directs, transitifs et dynamiques avant de publier le
     },
   });
   await w.fire('install', {});
-  for (const name of Object.keys(scripts)) assert.ok(fixture.entries.has(fixture.base + name), name);
+  for (const name of ['main-ABC.js', 'chunk-SIDE.js', 'chunk-SHARED.js']) {
+    assert.ok(fixture.entries.has(fixture.base + name), name);
+  }
+  assert.equal(fixture.entries.has(fixture.base + 'chunk-LAZY.js'), false);
 });
 
 test('refuse la nouvelle page si une dépendance transitive manque', async () => {

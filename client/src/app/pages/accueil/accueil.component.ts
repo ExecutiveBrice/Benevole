@@ -1,5 +1,4 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Evenement } from '../../models';
 import { EvenementService, FileService, TransmissionService } from '../../services';
@@ -15,9 +14,7 @@ import {OrderByPipe} from "../../services/sort.pipe";
   providers: [
 
   ],
-  imports: [FormsModule,
-    RouterModule,
-    ReactiveFormsModule, FormsModule, OrderByPipe,],
+  imports: [RouterModule, OrderByPipe],
   templateUrl: './accueil.component.html',
   styleUrls: ['./accueil.component.scss']
 })
@@ -45,8 +42,6 @@ export class AccueilComponent implements OnInit {
 
   ngOnInit() {
 
-    this.getEvenement(0);
-
     this.getAllEvenements()
 
   }
@@ -55,7 +50,10 @@ export class AccueilComponent implements OnInit {
   getAllEvenements(): void {
     this.evenementService.getAll().subscribe({
       next: (data) => {
-      this.evenements = data.filter(evenemet => evenemet.id != 0)
+      const events = data ?? [];
+      const accueil = events.find(evenement => evenement.id === 0);
+      if (accueil) this.transmissionService.dataTransmission(accueil);
+      this.evenements = events.filter(evenement => evenement.id !== 0)
       this.evenements.forEach(evenement => this.getAffiche(evenement))
     },
       error: (error: HttpErrorResponse) => {
@@ -64,20 +62,6 @@ export class AccueilComponent implements OnInit {
       }
     });
   }
-
-  getEvenement(idEvenement: number): void {
-    this.evenementService.getById(idEvenement).subscribe({
-        next: (data) => {
-
-      this.transmissionService.dataTransmission(data);
-    },
-        error: (error: HttpErrorResponse) => {
-          console.log('😢 Oh no!', error);
-          this.toastr.error(error.message, 'Erreur');
-        }
-      });
-  }
-
 
   getAffiche(evenement: Evenement) {
     this.fileService.get(evenement.id, 'affiche.jpeg').subscribe({

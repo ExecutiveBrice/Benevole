@@ -133,7 +133,7 @@
 @if (userExist) {
 <section class="card shadow-sm mb-3">
   <header class="card-header text-center">
-    <div class="d-flex align-items-center justify-content-between gap-2">
+    <div class="d-flex align-items-center justify-content-between gap-2 w-100">
       <h2 class="card-title h5 mb-0" [style.color]="evenement.couleurTexteTitre">Bonjour {{ formulaireBenevole.value.prenom }}</h2>
       <button class="btn btn-sm btn-danger shadow-sm" type="button" (click)="exit()">Quitter</button>
     </div>
@@ -143,21 +143,47 @@
   @if(benevole && benevole.croisements != undefined && benevole.croisements.length == 0){
   <div class="card-body">
     <strong>Ajoutez un moment de bénévolat !</strong><br>
-    Cliquez sur le planing puis choisissez le créneau qui vous convient.<br>
+    Cliquez sur le planning puis choisissez le créneau qui vous convient.<br>
     Vous pouvez en choisir plusieurs !
   </div>
   }
   @if(benevole && benevole.croisements != undefined && benevole.croisements.length > 0){
-  <ul> <div class="card-body">
-      @for (croisement of benevole.croisements | orderBy:'creneau.ordre':false; track $index) {
-      <li>
-        {{croisement.creneau.plage}} :
-        {{croisement.stand.nom == "tous"?"N'importe quel stand":croisement.stand.nom}}
-        <span class="red" (click)="retraitCroisement(croisement)">X</span>
-      </li>
-      }
+  <div class="card-body creneaux-recap">
+    <div class="recap-heading">
+      <h3 class="h6 mb-0">Mes créneaux</h3>
+      <span class="recap-total">{{ benevole.croisements.length }} créneau{{ benevole.croisements.length > 1 ? 'x' : '' }}</span>
     </div>
-  </ul>
+    @for (groupe of groupesCreneaux; track groupe.type) {
+      <section class="recap-category" [attr.aria-labelledby]="'recap-category-' + groupe.type">
+        <header class="recap-category-header">
+          <h4 class="h6 mb-0" [id]="'recap-category-' + groupe.type">{{ groupe.titre }}</h4>
+          <span class="recap-count" [attr.aria-label]="groupe.nombre + (groupe.nombre > 1 ? ' créneaux' : ' créneau')">{{ groupe.nombre }}</span>
+        </header>
+        @for (stand of groupe.stands; track stand.id) {
+          <div class="recap-stand">
+            <h5 class="recap-stand-name">{{ stand.nom }}</h5>
+            <ul class="recap-slots">
+              @for (croisement of stand.croisements; track croisement.id) {
+                <li class="recap-slot">
+                  <div class="recap-slot-details">
+                    <span class="recap-time">{{ croisement.creneau.plage }}</span>
+                    @if (croisement.besoin) {
+                      <span class="recap-need">Besoin</span>
+                    }
+                  </div>
+                  <button class="btn btn-sm btn-outline-danger recap-remove" type="button"
+                    [attr.aria-label]="'Retirer le créneau ' + croisement.creneau.plage + ' — ' + stand.nom"
+                    (click)="retraitCroisement(croisement)">
+                    Retirer
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+      }
+  </div>
   }
 
   @if (benevole && evenement.notification) {
