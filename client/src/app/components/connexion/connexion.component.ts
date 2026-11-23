@@ -1,26 +1,41 @@
-import {ChangeDetectorRef, Component, ElementRef, EventEmitter, inject, Input, OnInit, Output, ViewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormsModule, Validators, ReactiveFormsModule, FormBuilder} from '@angular/forms';
 import {Benevole, Croisement, Evenement} from '../../models';
 import {BenevoleService, BenevoleSessionService, TransmissionService} from '../../services';
 import { ToastService } from '../../services';
 import {HttpErrorResponse} from '@angular/common/http';
-import {OrderByPipe} from "../../services/sort.pipe";
 import {Router} from "@angular/router";
 import { NotificationsComponent } from '../notifications/notifications.component';
 import { PushNotificationService } from '../../services/push-notification.service';
 
+interface GroupeCreneaux {
+  type: number;
+  titre: string;
+  nombre: number;
+  stands: { id: number; nom: string; croisements: Croisement[] }[];
+}
 
 @Component({
   selector: 'app-connexion',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, OrderByPipe, NotificationsComponent],
+  imports: [FormsModule, ReactiveFormsModule, NotificationsComponent],
   templateUrl: './connexion.component.html',
   styleUrl: './connexion.component.scss'
 })
 export class ConnexionComponent implements OnInit {
 
   @Input() evenement!: Evenement;
-  @Input() benevole: Benevole | undefined = undefined;
+  private benevoleCourant: Benevole | undefined;
+  groupesCreneaux: GroupeCreneaux[] = [];
+
+  @Input() set benevole(benevole: Benevole | undefined) {
+    this.benevoleCourant = benevole;
+    this.groupesCreneaux = this.regrouperCreneaux(benevole?.croisements ?? []);
+  }
+
+  get benevole(): Benevole | undefined {
+    return this.benevoleCourant;
+  }
   @Output() actionEmitter: EventEmitter<boolean> = new EventEmitter;
   @ViewChild('firstConnexionField') firstConnexionField?: ElementRef<HTMLInputElement>;
 
@@ -102,6 +117,44 @@ export class ConnexionComponent implements OnInit {
 
   userExist: boolean = false;
   inconnu: boolean = false;
+
+  private regrouperCreneaux(croisements: Croisement[]): GroupeCreneaux[] {
+    // Même ordre que le planning. « Les besoins » est un repère transversal :
+    // un badge évite de dupliquer une inscription dans le récapitulatif.
+    const categories = [
+      { type: 5, titre: 'Les préparatifs' },
+      { type: 2, titre: 'Les stands' },
+      { type: 1, titre: 'Les dispos' },
+      { type: 6, titre: 'Les postparatifs' },
+      { type: 0, titre: 'Autres créneaux' }
+    ];
+    const typesConnus = new Set([5, 2, 1, 6]);
+
+    return categories.map(categorie => {
+      const selection = croisements.filter(croisement =>
+        categorie.type === 0
+          ? !typesConnus.has(croisement.stand.type)
+          : croisement.stand.type === categorie.type
+      ).sort((a, b) =>
+        (a.stand.ordre ?? 0) - (b.stand.ordre ?? 0)
+        || (a.creneau.ordre ?? 0) - (b.creneau.ordre ?? 0)
+      );
+      const stands: GroupeCreneaux['stands'] = [];
+      for (const croisement of selection) {
+        let stand = stands.find(stand => stand.id === croisement.stand.id);
+        if (!stand) {
+          stand = {
+            id: croisement.stand.id,
+            nom: croisement.stand.nom === 'tous' ? "N’importe quel stand" : croisement.stand.nom,
+            croisements: []
+          };
+          stands.push(stand);
+        }
+        stand.croisements.push(croisement);
+      }
+      return { ...categorie, nombre: selection.length, stands };
+    }).filter(groupe => groupe.nombre > 0);
+  }
 
   find(): void {
 

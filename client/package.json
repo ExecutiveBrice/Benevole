@@ -5,8 +5,10 @@
     "ng": "ng",
     "start": "ng serve --serve-path /",
     "build": "ng build --configuration=production",
+    "build:stats": "ng build --configuration=production --stats-json",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:startup": "node --test tests/*.test.mjs"
   },
   "private": true,
   "dependencies": {

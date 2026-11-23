@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
-import * as FileSaver from 'file-saver';
-import * as XLSX from 'xlsx';
-import {Benevole, Croisement, Stand} from '../models';
+import type { WorkBook, WorkSheet } from 'xlsx';
+import {Benevole, Stand} from '../models';
 
 const EXCEL_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8';
 const EXCEL_EXTENSION = '.xlsx';
@@ -10,18 +9,19 @@ const EXCEL_EXTENSION = '.xlsx';
 export class ExcelService {
 
   constructor() { }
-  public multiExportAsExcelBenevoles(benevoles: Benevole[], excelFileName: string): void {
+  public async multiExportAsExcelBenevoles(benevoles: Benevole[], excelFileName: string): Promise<void> {
+    const { utils, write } = await import('xlsx');
     /* generate workbook and add the worksheet */
-    const workbook: XLSX.WorkBook = XLSX.utils.book_new();
+    const workbook: WorkBook = utils.book_new();
 
-    var worksheet = XLSX.utils.aoa_to_sheet([
+    var worksheet = utils.aoa_to_sheet([
     ]);
 
     let line = 0;
 
     benevoles.forEach(benevole => {
 
-      XLSX.utils.sheet_add_aoa(worksheet, [
+      utils.sheet_add_aoa(worksheet, [
         [benevole.nom,
         benevole.prenom,
         benevole.email,
@@ -31,24 +31,25 @@ export class ExcelService {
 
     });
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, "benevoles");
+    utils.book_append_sheet(workbook, worksheet, "benevoles");
 
-    const excelBuffer: any = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    this.saveAsExcelFile(excelBuffer, excelFileName);
+    const excelBuffer: any = write(workbook, { bookType: 'xlsx', type: 'array' });
+    await this.saveAsExcelFile(excelBuffer, excelFileName);
   }
 
-  public multiExportAsExcelFile(stands: Stand[], excelFileName: string): void {
+  public async multiExportAsExcelFile(stands: Stand[], excelFileName: string): Promise<void> {
+    const { utils, write } = await import('xlsx');
     /* generate workbook and add the worksheet */
-    const workbook: XLSX.WorkBook = XLSX.utils.book_new();
+    const workbook: WorkBook = utils.book_new();
 
-    var worksheet = XLSX.utils.aoa_to_sheet([
+    var worksheet = utils.aoa_to_sheet([
     ]);
 
     let line = 0;
 
     stands.forEach(stand => {
 
-      XLSX.utils.sheet_add_aoa(worksheet, [
+      utils.sheet_add_aoa(worksheet, [
         [stand.nom],
         []
       ], { origin: line });
@@ -56,52 +57,54 @@ export class ExcelService {
 
       console.log(stand);
       stand.croisements.forEach(croisement => {
-        XLSX.utils.sheet_add_aoa(worksheet, [
+        utils.sheet_add_aoa(worksheet, [
           [croisement.creneau.plage]
         ], { origin: line });
         line++;
         croisement.benevoles.forEach(benevole => {
-          XLSX.utils.sheet_add_aoa(worksheet, [
+          utils.sheet_add_aoa(worksheet, [
             [benevole.prenom +' '+benevole.nom, benevole.email, benevole.telephone]
           ], { origin: line });
           line++;
         });
-        XLSX.utils.sheet_add_aoa(worksheet, [
+        utils.sheet_add_aoa(worksheet, [
           []
         ], { origin: line });
         line++;
     });
-    XLSX.utils.sheet_add_aoa(worksheet, [
+    utils.sheet_add_aoa(worksheet, [
       []
     ], { origin: line });
     line++;
-    XLSX.utils.sheet_add_aoa(worksheet, [
+    utils.sheet_add_aoa(worksheet, [
       []
     ], { origin: line });
     line++;
   });
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, "stands");
+    utils.book_append_sheet(workbook, worksheet, "stands");
 
-    const excelBuffer: any = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    this.saveAsExcelFile(excelBuffer, excelFileName);
+    const excelBuffer: any = write(workbook, { bookType: 'xlsx', type: 'array' });
+    await this.saveAsExcelFile(excelBuffer, excelFileName);
   }
 
 
-  public exportAsExcelFile(json: any[], excelFileName: string): void {
+  public async exportAsExcelFile(json: any[], excelFileName: string): Promise<void> {
+    const { utils, write } = await import('xlsx');
 
-    const worksheet: XLSX.WorkSheet = XLSX.utils.json_to_sheet(json);
+    const worksheet: WorkSheet = utils.json_to_sheet(json);
 
-    const workbook: XLSX.WorkBook = { Sheets: { 'data': worksheet }, SheetNames: ['data'] };
-    const excelBuffer: any = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-    this.saveAsExcelFile(excelBuffer, excelFileName);
+    const workbook: WorkBook = { Sheets: { 'data': worksheet }, SheetNames: ['data'] };
+    const excelBuffer: any = write(workbook, { bookType: 'xlsx', type: 'array' });
+    await this.saveAsExcelFile(excelBuffer, excelFileName);
   }
 
-  private saveAsExcelFile(buffer: any, fileName: string): void {
+  private async saveAsExcelFile(buffer: any, fileName: string): Promise<void> {
+    const { default: saveAs } = await import('file-saver');
     const data: Blob = new Blob([buffer], {
       type: EXCEL_TYPE
     });
-    FileSaver.saveAs(data, fileName + '_date_' + new Date().getTime() + EXCEL_EXTENSION);
+    saveAs(data, fileName + '_date_' + new Date().getTime() + EXCEL_EXTENSION);
   }
 
 }

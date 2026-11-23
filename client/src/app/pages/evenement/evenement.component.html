@@ -24,7 +24,13 @@
       </div>
 
       <div class="col-12 col-lg-4 event-panel" [class.mobile-panel-active]="activeMobilePanel === 2">
-        <app-info [evenement]="currentEvenement"></app-info>
+        @defer (on viewport) {
+          <app-info [evenement]="currentEvenement"></app-info>
+        } @placeholder {
+          <div class="card card-body" role="status">Chargement des informations…</div>
+        } @error {
+          <div class="alert alert-warning" role="alert">Impossible de charger les informations. Rechargez la page pour réessayer.</div>
+        }
       </div>
     </div>
   </div>

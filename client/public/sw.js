@@ -1,4 +1,4 @@
-const CACHE_NAME = 'benevoles-shell-v7';
+const CACHE_NAME = 'benevoles-shell-v8';
 const NETWORK_TIMEOUT = 8000;
 const APP_BASE = self.registration.scope;
 const appUrl = (path) => new URL(path, APP_BASE).href;
@@ -39,9 +39,9 @@ async function cacheAssets(cache, urls) {
       const imports = [];
       if (/\.m?js$/i.test(new URL(url).pathname)) {
         const code = await asset.clone().text();
-        // Les chunks produits par Angular peuvent importer d'autres chunks,
-        // y compris le moteur d'animations chargé dynamiquement au démarrage.
-        for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["'](\.[^"']+\.m?js(?:\?[^"']*)?)["']/g)) {
+        // Préparer seulement les dépendances statiques du shell. Les import()
+        // des pages et des exports sont téléchargés et mis en cache à l'usage.
+        for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*)["'](\.[^"']+\.m?js(?:\?[^"']*)?)["']/g)) {
           const dependency = new URL(match[1], url);
           if (dependency.href.startsWith(APP_BASE)) imports.push(dependency.href);
         }

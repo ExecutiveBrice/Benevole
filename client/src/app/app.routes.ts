@@ -1,10 +1,10 @@
 import { accesEvenement } from './guards/acces-evenement.guard';
 import { accesGlobal } from './guards/acces-global.guard';
 import { Routes } from '@angular/router';
-import { AideComponent, EvenementComponent, GestionBenevolesComponent, GestionComponent, GestionEvenementsComponent, GestionMajConfigComponent, GestionMajCreneauxComponent, GestionMajStandsComponent, GestionStandsComponent } from './pages';
 import { AccueilComponent } from './pages/accueil/accueil.component';
-import { PasswordResetComponent } from './pages/passwordReset/passwordReset.component';
 import { redirectToLastEvent } from './guards/dernier-evenement.guard';
+import { PasswordResetComponent } from './pages/passwordReset/passwordReset.component';
+import { AideComponent, EvenementComponent, GestionBenevolesComponent, GestionComponent, GestionEvenementsComponent, GestionMajConfigComponent, GestionMajCreneauxComponent, GestionMajStandsComponent, GestionStandsComponent } from './pages';
 
 export const routes: Routes = [
 

@@ -302,7 +302,11 @@ export class GestionBenevolesComponent implements OnInit {
 
 
   async exportAsXLSX() {
-    this.excelService.multiExportAsExcelBenevoles(this.benevoles, 'Benevoles');
+    try {
+      await this.excelService.multiExportAsExcelBenevoles(this.benevoles, 'Benevoles');
+    } catch {
+      this.toastr.error('Impossible de télécharger le fichier Excel. Vérifiez votre connexion puis réessayez.', 'Export Excel');
+    }
   }
 
   async creerLienNotifications(benevole: Benevole): Promise<void> {
