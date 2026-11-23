@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { map } from 'rxjs';
 import { Evenement } from '../models';
 import { environment } from '../../environments/environment';
 
@@ -31,6 +32,12 @@ export class AdministrateurService {
 
   moi() {
     return this.http.get<AdministrateurConnecte>(`${environment.url}administrateurs/moi`);
+  }
+
+  peutGererEvenement(evenementId: number) {
+    return this.moi().pipe(map(administrateur => administrateur.enabled
+      && Number.isInteger(evenementId)
+      && (administrateur.superadmin || administrateur.evenementIds.includes(evenementId))));
   }
 
   mesEvenements() {

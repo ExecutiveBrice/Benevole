@@ -90,10 +90,16 @@ export class GestionEvenementsComponent implements OnInit {
   }
 
   private verifierSession(): void {
+    this.authorize = false;
     this.verificationEnCours = true;
     this.administrateurService.moi().subscribe({
       next: administrateur => {
         this.verificationEnCours = false;
+        if (!administrateur.enabled || !administrateur.superadmin) {
+          this.toastr.error('Le paramétrage global est réservé aux super-administrateurs.', 'Accès refusé');
+          this.router.navigate(['/'], { queryParams: { liste: '1' } });
+          return;
+        }
         this.superadmin = administrateur.superadmin;
         this.authorize = true;
         this.getAllEvenements();

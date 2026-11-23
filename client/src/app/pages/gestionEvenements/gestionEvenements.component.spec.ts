@@ -32,15 +32,25 @@ describe('Session sur le paramétrage global', () => {
     ));
   });
 
-  it('affiche les événements attribués sans donner les droits globaux', () => {
+  it('refuse la page globale à un administrateur d’évènement', () => {
     administrators.moi.and.returnValue(of({ id: 1, username: 'admin@example.org', superadmin: false, enabled: true, evenementIds: [1] }));
     component.ngOnInit();
-    expect(component.authorize).toBeTrue();
+    expect(component.authorize).toBeFalse();
     expect(component.superadmin).toBeFalse();
-    expect(administrators.mesEvenements).toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(administrators.mesEvenements).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/'], { queryParams: { liste: '1' } });
     expect(auth.logout).not.toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it('vérifie aussi les droits après la boîte de connexion globale', () => {
+    auth.isAuthenticated.and.returnValue(false);
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+    administrators.moi.and.returnValue(of({ id: 1, username: 'admin@example.org', superadmin: false, enabled: true, evenementIds: [1] }));
+    component.ngOnInit();
+    expect(component.authorize).toBeFalse();
+    expect(administrators.mesEvenements).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/'], { queryParams: { liste: '1' } });
   });
 
   it('conserve la session si le serveur est temporairement inaccessible', () => {

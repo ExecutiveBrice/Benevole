@@ -1,6 +1,6 @@
 
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
-import { TransmissionService, CroisementService, EvenementService, StandService, MailService, BenevoleService, FileService, ConfigService, AuthService } from '../../services';
+import { TransmissionService, CroisementService, EvenementService, StandService, MailService, BenevoleService, FileService, ConfigService, AuthService, AdministrateurService } from '../../services';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Benevole, Email, Evenement, Stand } from '../../models';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
@@ -78,6 +78,7 @@ export class GestionComponent implements OnInit {
 
 
   dialog = inject(BootstrapModalService);
+  private administrateurService = inject(AdministrateurService);
 
   constructor(
     public route: ActivatedRoute,
@@ -139,10 +140,27 @@ export class GestionComponent implements OnInit {
     }).afterClosed().subscribe(result => {
       this.connexionDialogOpen = false;
       if (result === true) {
-        this.authorize = true;
-        this.loadPage();
+        this.verifierAccesApresConnexion();
       } else {
         this.router.navigate(['/' + this.idEvenement]);
+      }
+    });
+  }
+
+  private verifierAccesApresConnexion(): void {
+    this.administrateurService.peutGererEvenement(this.idEvenement).subscribe({
+      next: autorise => {
+        this.authorize = autorise;
+        if (autorise) {
+          this.loadPage();
+        } else {
+          this.toastr.error('Vous n’êtes pas administrateur de cet évènement.', 'Accès refusé');
+          this.retourEvenement();
+        }
+      },
+      error: () => {
+        this.toastr.error('La vérification de vos droits a échoué. Veuillez réessayer.', 'Accès refusé');
+        this.retourEvenement();
       }
     });
   }

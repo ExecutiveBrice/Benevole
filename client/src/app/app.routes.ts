@@ -1,4 +1,5 @@
 import { accesEvenement } from './guards/acces-evenement.guard';
+import { accesGlobal } from './guards/acces-global.guard';
 import { Routes } from '@angular/router';
 import { AideComponent, EvenementComponent, GestionBenevolesComponent, GestionComponent, GestionEvenementsComponent, GestionMajConfigComponent, GestionMajCreneauxComponent, GestionMajStandsComponent, GestionStandsComponent } from './pages';
 import { AccueilComponent } from './pages/accueil/accueil.component';
@@ -14,7 +15,7 @@ export const routes: Routes = [
   { path: ':id/gestion/majcreneaux', component: GestionMajCreneauxComponent, canActivate: [accesEvenement]},
   { path: ':id/gestion/stands', component: GestionStandsComponent, canActivate: [accesEvenement]},
   { path: ':id/gestion/benevoles', component: GestionBenevolesComponent, canActivate: [accesEvenement]},
-  { path: 'evenements/management', component: GestionEvenementsComponent},
+  { path: 'evenements/management', component: GestionEvenementsComponent, canActivate: [accesGlobal]},
   { path: 'aide', component: AideComponent},
   { path: 'mot-de-passe', component: PasswordResetComponent},
   { path: ':id', component: EvenementComponent},
