@@ -93,9 +93,12 @@
           <p id="install-modal-description">Installez l’application pour y accéder plus rapidement depuis votre écran d’accueil. Si le bouton n’apparaît pas, choisissez « Ajouter à l’écran d’accueil » dans le menu du navigateur.</p>
         }
       </div>
-      @if (installPrompt) {
-        <button type="button" class="btn btn-dark install-modal-action" (click)="installApplication()">Installer</button>
-      }
+      <div class="install-modal-actions">
+        @if (installPrompt) {
+          <button type="button" class="btn btn-dark btn-sm" (click)="installApplication()">Installer</button>
+        }
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="closeInstallModal()">Plus tard</button>
+      </div>
     </section>
   </div>
 }

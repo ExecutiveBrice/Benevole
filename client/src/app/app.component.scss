@@ -269,12 +269,12 @@
   line-height: 1;
 }
 
-.install-modal-action {
+.install-modal-actions {
   grid-column: 2;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
   margin-top: .35rem;
-  padding: .3rem .75rem;
-  font-size: .875rem;
 }
 
 @media (min-width: 992px) {
