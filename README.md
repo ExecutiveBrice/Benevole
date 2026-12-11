@@ -11,8 +11,6 @@ Bénévoles est une application web qui aide les associations et les collectifs 
 
 Sur mobile, les boutons **Connexion**, **Planning** et **Infos** permettent de passer d’une section à l’autre. Vous pouvez ajouter Bénévoles à l’écran d’accueil depuis un navigateur compatible.
 
-Si les confirmations sont activées pour l’événement, vous pouvez autoriser les notifications du navigateur. Après une modification de vos choix, la confirmation est envoyée après cinq minutes sans changement par défaut, au prochain passage du serveur. L’organisation peut fournir un lien personnel pour associer vos notifications à un autre appareil ou pour une inscription existante. Sur iPhone et iPad, ouvrez l’application depuis son icône sur l’écran d’accueil pour activer les notifications. [Guide des notifications](docs/notifications.md)
-
 ## Pour les organisateurs
 
 ### Créer un événement et attribuer les accès
@@ -25,17 +23,17 @@ Si les confirmations sont activées pour l’événement, vous pouvez autoriser 
 
 1. Depuis la gestion de l’événement, ouvrez **Créneaux** et créez les plages horaires. Par exemple, créez `09 h – 11 h` et `11 h – 13 h`.
 2. Dans **Stands**, créez une mission, par exemple **Accueil**, puis associez-lui ses créneaux. Saisissez le nombre de places pour chaque créneau associé. Vous pouvez signaler un créneau dans la rubrique **Les besoins** du planning.
-3. Dans **Paramètres**, renseignez la date, l’adresse, les contacts et les consignes. Vous pouvez personnaliser les messages, le logo, l’affiche et les couleurs. Choisissez les informations demandées aux bénévoles et activez, si besoin, les confirmations Web Push ou le récapitulatif quotidien par e-mail.
+3. Dans **Paramètres**, renseignez la date, l’adresse, les contacts et les consignes. Vous pouvez personnaliser les messages, le logo, l’affiche et les couleurs. Choisissez les informations demandées aux bénévoles et activez, si besoin, le récapitulatif quotidien par e-mail.
 4. Dans **Paramètres**, cliquez sur **Débloquer le site** pour ouvrir le planning aux bénévoles. Vérifiez la page publique, puis partagez le lien ou le QR code de la section **Infos**.
 
 ### Suivre les inscriptions
 
 | Écran | Actions |
 | --- | --- |
-| **Bénévoles** | Consulter les fiches, corriger les coordonnées, ajouter ou retirer une inscription et créer un lien personnel pour les notifications. |
+| **Bénévoles** | Consulter les fiches, corriger les coordonnées, ajouter ou retirer une inscription. |
 | **Répartition par stand** | Visualiser le remplissage par stand et créneau, puis ajouter ou retirer des bénévoles. |
 | **Synthèse** | Consulter les inscriptions regroupées. Les écrans **Bénévoles** et **Répartition par stand** proposent un téléchargement Excel. |
-| **Communication** | Choisir des destinataires et préparer un e-mail avec ou sans rappel de leurs créneaux. L’envoi dépend de la configuration de l’événement et de Brevo. |
+| **Communication** | Choisir des destinataires et préparer un e-mail avec ou sans rappel de leurs créneaux. Le formulaire indique combien de messages Brevo a acceptés. |
 
 Le champ **Vidange de la base des bénévoles** programme la suppression des fiches et inscriptions de l’événement. Exportez les données que vous devez conserver avant cette échéance.
 
@@ -99,15 +97,14 @@ Ouvrez [l’application locale](http://localhost:4200/). Pour un premier essai s
 | `APP_FRONTEND_URL` | Base utilisée pour les liens générés par le serveur. Compose la construit à partir de `DNS_NAME` sous la forme `https://domaine.example/benevoles/#/`. |
 | `APP_JWT_SECRET` | Clé de signature des sessions administrateur. En production, utilisez une valeur aléatoire d’au moins 32 caractères. |
 | `image-storage-dir` | Répertoire accessible en écriture où sont stockés les logos et les affiches. |
-| `BREVO_APIKEY_PRIVATE` | Clé API pour les invitations, la réinitialisation des mots de passe, les communications et les récapitulatifs par e-mail. L’adresse d’expédition est fixée dans [`EmailService.java`](app/src/main/java/com/wild/corp/service/EmailService.java) et doit être autorisée par votre compte Brevo. Adaptez-la si nécessaire. |
-| `APP_PUSH_PUBLIC_KEY`, `APP_PUSH_PRIVATE_KEY`, `APP_PUSH_SUBJECT` | Configuration Web Push facultative. Lancez `node scripts/generate-vapid.mjs` depuis la racine et conservez la même paire de clés entre les déploiements. [Guide des notifications](docs/notifications.md) |
-| `APP_CONFIRMATION_DELAY_MINUTES` | Durée d’inactivité avant l’envoi d’une confirmation, fixée à 5 minutes par défaut. |
+| `BREVO_APIKEY_PRIVATE` | Clé API Brevo pour les invitations, la réinitialisation des mots de passe, les communications et les récapitulatifs par e-mail. |
+| `BREVO_SENDER_EMAIL` | Adresse d’expédition autorisée dans votre compte Brevo. Par défaut, `benevole@alod.fr`. |
 
 Le [fichier Docker Compose](docker-compose.yml) déploie le client via Nginx, l’API Spring Boot et PostgreSQL. Il suppose un Traefik déjà configuré sur le réseau Docker externe `traefik_web`, avec l’entrée HTTPS `websecure` et le résolveur TLS `myresolver`. Le client est servi sous `/benevoles/` et l’API sous `/benevoles/api/`.
 
 Le build de production du client échoue actuellement avec `npm run build`. La taille initiale mesurée de 1,25 Mo dépasse le budget Angular de 800 ko. Le déploiement ci-dessous nécessite un build de production réussi. Pour essayer l’application localement, utilisez `npm start`.
 
-1. Créez un `.env` à la racine avec `DNS_NAME`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `APP_JWT_SECRET` et les paramètres du premier compte. Ajoutez les clés Brevo et Web Push si vous utilisez ces services. Gardez ce fichier hors du dépôt.
+1. Créez un `.env` à la racine avec `DNS_NAME`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `APP_JWT_SECRET` et les paramètres du premier compte. Si vous utilisez Brevo, ajoutez `BREVO_APIKEY_PRIVATE` et, si nécessaire, `BREVO_SENDER_EMAIL`. Gardez ce fichier hors du dépôt.
 2. Préparez le dossier hôte des images et donnez au conteneur les droits d’écriture nécessaires. Le montage Compose actuel relie `/home/ubuntu/benevole/img/` sur l’hôte à `/home/ubuntu/benevole/` dans le conteneur. Pour utiliser ce chemin côté application, ajoutez `SPRING_APPLICATION_JSON='{"image-storage-dir":"/home/ubuntu/benevole"}'` dans le `.env`.
 3. Sur un serveur public, retirez la publication du port `8106` de `db_benevole` et son routage Traefik TCP si la base doit rester accessible uniquement à l’API. Sauvegardez le volume PostgreSQL et le répertoire des images.
 4. Depuis la racine, générez le client statique et préparez les deux fichiers attendus par le Dockerfile avant de démarrer les services.
@@ -128,8 +125,8 @@ Après le déploiement, ouvrez `https://<votre-domaine>/benevoles/` et vérifiez
 | Dossier | Contenu |
 | --- | --- |
 | [`client/`](client/) | Interface Angular et Bootstrap, ressources publiques et service worker. |
-| [`app/`](app/) | API REST Spring Boot, stockage PostgreSQL, gestion des comptes, e-mails et notifications. |
-| [`docs/`](docs/) | [Notifications Web Push](docs/notifications.md) et [performances du client](docs/performance-client.md). |
+| [`app/`](app/) | API REST Spring Boot, stockage PostgreSQL, gestion des comptes et e-mails. |
+| [`docs/`](docs/) | [performances du client](docs/performance-client.md). |
 
 Depuis la racine, lancez les tests et la compilation avec les commandes suivantes. Les tests Angular en mode `ChromeHeadless` nécessitent Chrome ou Chromium.
 
@@ -142,7 +139,7 @@ Depuis la racine, lancez les tests et la compilation avec les commandes suivante
 
 - **Accueil vide ou erreur de chargement** — vérifiez que PostgreSQL est prêt et que l’API écoute sur le port `8006`. En production, vérifiez le routage de `/benevoles/api/` et l’emplacement de `client/dist/browser`.
 - **Connexion administrateur impossible sur une base neuve** — vérifiez les deux variables d’initialisation et redémarrez l’API. Si le compte existe déjà, utilisez **Mot de passe oublié ?** avec une instance configurée pour l’envoi d’e-mails.
-- **Notification ou e-mail absent** — vérifiez les options de l’événement, la clé Brevo pour les e-mails et l’autorisation du navigateur pour les notifications. Les changements de créneaux sont confirmés par Web Push sur les appareils abonnés. [Dépannage des notifications](docs/notifications.md)
+- **E-mail absent** — vérifiez les journaux du backend pour savoir si la clé Brevo est absente ou si l’envoi a échoué. Si Brevo a accepté le message, recherchez son identifiant dans les journaux transactionnels de Brevo pour vérifier la livraison.
 
 ## Licence
 

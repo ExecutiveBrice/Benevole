@@ -115,8 +115,6 @@ public class EvenementService {
         initialiserPoliceTexte(evenement);
         evenement.setBasique(valeurParDefaut(evenement.getBasique()));
         evenement.setNeedtel(valeurParDefaut(evenement.getNeedtel()));
-        evenement.setCopie(valeurParDefaut(evenement.getCopie()));
-        evenement.setNotification(valeurParDefaut(evenement.getNotification()));
         evenement.setRecapitulatifQuotidien(valeurParDefaut(evenement.getRecapitulatifQuotidien()));
     }
 
@@ -197,7 +195,6 @@ public class EvenementService {
         event.setLock(evenement.isLock());
 
         event.setBasique(evenement.getBasique());
-        event.setNotification(evenement.getNotification());
         event.setRecapitulatifQuotidien(Boolean.TRUE.equals(evenement.getRecapitulatifQuotidien()));
         event.setNeedtel(evenement.getNeedtel());
         event.setSitepersourl(evenement.getSitepersourl());

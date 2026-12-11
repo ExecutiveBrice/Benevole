@@ -3,7 +3,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Benevole, Croisement, Evenement } from '../../models';
 import { BenevoleService, BenevoleSessionService, ToastService, TransmissionService } from '../../services';
-import { PushNotificationService } from '../../services/push-notification.service';
 import { environment } from '../../../environments/environment';
 import { ConnexionComponent } from './connexion.component';
 
@@ -25,8 +24,7 @@ describe('Récapitulatif des créneaux', () => {
       imports: [ConnexionComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), BenevoleService,
         TransmissionService, ToastService,
-        { provide: BenevoleSessionService, useValue: { getEmail: () => null, saveEmail: () => {} } },
-        { provide: PushNotificationService, useValue: {} }]
+        { provide: BenevoleSessionService, useValue: { getEmail: () => null, saveEmail: () => {} } }]
     }).compileComponents();
     fixture = TestBed.createComponent(ConnexionComponent);
     requests = TestBed.inject(HttpTestingController);

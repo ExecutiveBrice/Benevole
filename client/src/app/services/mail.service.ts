@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from "@angular/common/http";
+import { HttpClient } from '@angular/common/http';
 import { Email } from '../models';
 import { environment } from '../../environments/environment';
+
+interface MailSendResult {
+  total: number;
+  acceptes: number;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -15,6 +20,6 @@ export class MailService {
 
 
   sendMail(email: Email) {
-    return this.http.post(this.apiUrl + "/", email, { responseType: 'json' })
+    return this.http.post<MailSendResult>(this.apiUrl + '/', email);
   }
 }

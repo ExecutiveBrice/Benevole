@@ -76,11 +76,6 @@ public class Evenement {
 
     private Boolean needtel;
 
-    // Colonne historique conservée pour les bases existantes ; aucune copie n'est envoyée.
-    private Boolean copie;
-
-    private Boolean notification;
-
     private Boolean recapitulatifQuotidien = false;
 
     private boolean lock;

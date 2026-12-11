@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.time.*;
 import java.util.*;
 
-import static com.wild.corp.service.ConfirmationServiceTest.inject;
-import static com.wild.corp.service.ConfirmationServiceTest.stub;
+import static com.wild.corp.service.TestSupport.inject;
+import static com.wild.corp.service.TestSupport.stub;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecapitulatifEvenementServiceTest {
@@ -28,7 +28,7 @@ class RecapitulatifEvenementServiceTest {
 
         Fixture() {
             evenement.setId(7); evenement.setEventName("Festival <été>");
-            evenement.setContactEmail("organisateur@example.test"); evenement.setCopie(false);
+            evenement.setContactEmail("organisateur@example.test");
             evenement.setRecapitulatifQuotidien(true);
             evenement.setDateEvenement(LocalDate.of(2026, 10, 24)); evenement.setAdresse("12 rue des Fleurs");
             evenement.setIndicationsDebut("Accueil à 8 h"); evenement.setIndicationsFin("Rangement à 20 h");
@@ -61,7 +61,7 @@ class RecapitulatifEvenementServiceTest {
             CroisementRepository slots = stub(CroisementRepository.class, (method, args) -> List.of(croisement));
             BenevoleRepository volunteers = stub(BenevoleRepository.class, (method, args) -> switch (method) {
                 case "findByEvenementId" -> List.of(benevole);
-                case "findForConfirmation" -> Optional.of(benevole);
+                case "findByIdForUpdate" -> Optional.of(benevole);
                 case "save" -> args[0];
                 case "delete" -> null;
                 default -> throw new UnsupportedOperationException(method);

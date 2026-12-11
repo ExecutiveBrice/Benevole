@@ -1,32 +1,20 @@
 package com.wild.corp.service;
 
-
-
 import brevo.ApiClient;
+import brevo.ApiException;
 import brevo.Configuration;
 import brevo.auth.ApiKeyAuth;
 import brevoApi.TransactionalEmailsApi;
 import brevoModel.*;
 import com.wild.corp.model.Benevole;
 import com.wild.corp.model.Ressources.EmailRessource;
-import jakarta.mail.*;
-import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeBodyPart;
-import jakarta.mail.internet.MimeMessage;
-import jakarta.mail.internet.MimeMultipart;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
-
-
 
 @Component
 @Slf4j
@@ -38,14 +26,25 @@ public class EmailService {
     @Autowired
     ConfigService configService;
 
-    public String sendGestionMessage(EmailRessource email) {
+    @Value("${BREVO_APIKEY_PRIVATE:}")
+    private String brevoApiKey;
 
-        email.getTo().forEach(benevoleId -> {
-            StringBuilder corpsMessage = new StringBuilder(email.getText());
+    @Value("${BREVO_SENDER_EMAIL:benevole@alod.fr}")
+    private String senderEmail;
 
+    public record EnvoiGestion(int total, int acceptes) {}
+
+    public EnvoiGestion sendGestionMessage(EmailRessource email) {
+        int acceptes = 0;
+        for (Integer benevoleId : email.getTo()) {
             Benevole benevole = benevoleService.findById(benevoleId);
+            if (benevole == null || benevole.getEmail() == null || benevole.getEmail().isBlank()) {
+                log.warn("E-mail de gestion ignoré : adresse absente pour le bénévole {}", benevoleId);
+                continue;
+            }
 
-            if (email.getRappel()) {
+            StringBuilder corpsMessage = new StringBuilder(email.getText());
+            if (Boolean.TRUE.equals(email.getRappel())) {
                 corpsMessage.append("<br><br>N'oubliez pas que vous vous êtes inscrit en tant que bénévole pour:<br>");
                 benevole.getCroisements().stream().forEach(croisement -> {
 
@@ -69,14 +68,12 @@ public class EmailService {
             corpsMessage.append("Vous pouvez revenir sur l'application à tous moments : <a href='" + eventUrl + "'>" + eventUrl + "</a>");
             corpsMessage.append("<br />");
 
-            List<String> destinataires = new ArrayList<>();
-            if(benevole.getEvenement().getNotification()){
-                destinataires.add(benevole.getEmail());
+            if (sendSingleMessage(List.of(benevole.getEmail().trim()), corpsMessage.toString(),
+                    email.getSubject(), benevole.getPrenom(), benevole.getNom())) {
+                acceptes++;
             }
-
-            singleMessage(destinataires, corpsMessage.toString(), email.getSubject(), benevole.getPrenom(), benevole.getNom());
-        });
-        return "ok";
+        }
+        return new EnvoiGestion(email.getTo().size(), acceptes);
     }
 
     /** Envoie un lien à usage unique ; le jeton n'est jamais écrit dans les logs. */
@@ -85,8 +82,6 @@ public class EmailService {
                 + "<p><a href='" + resetUrl + "'>Choisir un nouveau mot de passe</a></p>"
                 + "<p>Ce lien est valable 30 minutes et ne peut être utilisé qu'une fois.</p>"
                 + "<p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>";
-
-        log.error(message);
 
         singleMessage(List.of(email), message, "Réinitialisation de votre mot de passe", "", "");
     }
@@ -106,36 +101,20 @@ public class EmailService {
     public boolean sendSingleMessage(List<String> destinataires, String text, String sujet, String prenom, String nom) {
         if (destinataires == null || destinataires.isEmpty()) return false;
 
-        Properties prop = new Properties();
-        prop.put("mail.debug", "false");
-        prop.put("mail.smtp.auth", "true");
-        prop.put("mail.smtp.ssl.protocols", "TLSv1.2");
-        prop.put("mail.smtp.host", "smtp-relay.brevo.com");
-        prop.put("mail.smtp.starttls.enable", "true");
-        prop.put("mail.smtp.ssl.trust", "smtp-relay.brevo.com");
-        prop.put("mail.smtp.port", "587");
-        prop.put("mail.smtp.socketFactory.port", "587");
-        prop.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-
-
-        String brevoApiKey = System.getenv("BREVO_APIKEY_PRIVATE");
-
         if (brevoApiKey == null || brevoApiKey.isBlank()) {
-            log.error("Aucune clé API Brevo n'est configurée : l'e-mail ne peut pas être envoyé");
+            log.error("BREVO_APIKEY_PRIVATE est absente : l'e-mail ne peut pas être envoyé");
             return false;
         }
 
-        ApiClient defaultClient = Configuration.getDefaultApiClient();
-        // Configure API key authorization: api-key
-        ApiKeyAuth apiKey = (ApiKeyAuth) defaultClient.getAuthentication("api-key");
-        apiKey.setApiKey(brevoApiKey);
-
         try {
-            log.info("Send singlemessage to {}",destinataires );
+            ApiClient defaultClient = Configuration.getDefaultApiClient();
+            ApiKeyAuth apiKey = (ApiKeyAuth) defaultClient.getAuthentication("api-key");
+            apiKey.setApiKey(brevoApiKey.trim());
 
-            TransactionalEmailsApi api = new TransactionalEmailsApi();
+            TransactionalEmailsApi api = new TransactionalEmailsApi(defaultClient);
             SendSmtpEmailSender sender = new SendSmtpEmailSender();
-            sender.setEmail("benevole@alod.fr");
+            String adresseExpedition = senderEmail.trim();
+            sender.setEmail(adresseExpedition);
             sender.setName("ALOD");
             List<SendSmtpEmailTo> toList = new ArrayList<>();
             destinataires.forEach(destinataire -> {
@@ -145,7 +124,7 @@ public class EmailService {
             });
 
             SendSmtpEmailReplyTo replyTo = new SendSmtpEmailReplyTo();
-            replyTo.setEmail("benevole@alod.fr");
+            replyTo.setEmail(adresseExpedition);
             replyTo.setName("ALOD");
 
             SendSmtpEmail sendSmtpEmail = new SendSmtpEmail();
@@ -158,10 +137,13 @@ public class EmailService {
             sendSmtpEmail.setReplyTo(replyTo);
 
             CreateSmtpEmail response = api.sendTransacEmail(sendSmtpEmail);
-            log.info(response.toString());
+            log.info("E-mail accepté par Brevo (messageId : {})", response.getMessageId());
             return true;
-        } catch (Exception e) {
-            log.warn("Exception occurred:- " + e.getMessage());
+        } catch (ApiException e) {
+            log.warn("Échec de l'envoi Brevo (code SDK : {})", e.getCode());
+            return false;
+        } catch (RuntimeException e) {
+            log.error("Impossible d'envoyer l'e-mail via Brevo ({})", e.getClass().getSimpleName());
             return false;
         }
 

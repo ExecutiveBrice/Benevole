@@ -9,12 +9,9 @@ import com.wild.corp.repositories.BenevoleRepository;
 import com.wild.corp.repositories.EvenementRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,9 +19,6 @@ import java.util.Optional;
 @Service("BenevoleService")
 @Transactional
 public class BenevoleService {
-
-    @Value("${app.confirmation.delay-minutes:5}")
-    private long confirmationDelayMinutes = 5;
 
     @Autowired
     private BenevoleRepository benevoleRepository;
@@ -34,9 +28,6 @@ public class BenevoleService {
 
     @Autowired
     private EvenementRepository evenementRepository;
-
-    @Autowired
-    private NotificationService notificationService;
 
     @Autowired
     private MouvementBenevoleService mouvementBenevoleService;
@@ -51,14 +42,11 @@ public class BenevoleService {
             throw new RuntimeException("existe déjà");
         }
         Evenement evenement = evenementRepository.findById(evenementId).get();
-        // Ne jamais accepter un identifiant existant pour délivrer un accès personnel.
+        // Créer une nouvelle fiche même si la requête contient déjà un identifiant.
         benevole.setId(null);
         benevole.setCroisements(new java.util.ArrayList<>());
-        benevole.setAdviseSent(true);
-        benevole.setDateMaj(null);
         benevole.setEvenement(evenement);
         Benevole created = persist(benevole);
-        created.setNotificationToken(notificationService.createAccess(created, false));
         mouvementBenevoleService.enregistrer(created, MouvementBenevole.Type.CREATION, null);
         return created;
     }
@@ -77,14 +65,13 @@ public class BenevoleService {
     }
 
     public Benevole addToCroisement(Integer benevoleId, Integer croisementId, Boolean force) {
-        Benevole benevole = benevoleRepository.findForConfirmation(benevoleId).orElseThrow();
+        Benevole benevole = benevoleRepository.findByIdForUpdate(benevoleId).orElseThrow();
         Croisement croisement = croisementService.findById(croisementId);
         if (benevole.getCroisements().stream().anyMatch(croisementFind -> croisementId.equals(croisementFind.getId()))) {
             throw new RuntimeException("existe déjà");
         } else {
             if (croisement.getBenevoles().size() < croisement.getLimite() || force) {
                 benevole.getCroisements().add(croisement);
-                markChoicesChanged(benevole);
                 mouvementBenevoleService.enregistrer(benevole, MouvementBenevole.Type.INSCRIPTION, croisement);
             }else{
                 throw new RuntimeException("pas de place");
@@ -96,12 +83,11 @@ public class BenevoleService {
     }
 
     public Benevole removeToCroisement(Integer benevoleId, Integer croisementId) {
-        Benevole benevole = benevoleRepository.findForConfirmation(benevoleId).orElseThrow();
+        Benevole benevole = benevoleRepository.findByIdForUpdate(benevoleId).orElseThrow();
         Croisement removed = benevole.getCroisements().stream()
                 .filter(croisement -> croisementId.equals(croisement.getId())).findFirst().orElse(null);
         if (removed != null) {
             benevole.getCroisements().removeIf(croisement -> croisementId.equals(croisement.getId()));
-            markChoicesChanged(benevole);
             mouvementBenevoleService.enregistrer(benevole, MouvementBenevole.Type.DESINSCRIPTION, removed);
         }
         persist(benevole);
@@ -109,20 +95,8 @@ public class BenevoleService {
         return benevole;
     }
 
-    private void markChoicesChanged(Benevole benevole) {
-        LocalDateTime now = LocalDateTime.now(ZoneId.of("Europe/Paris"));
-        benevole.setDateMaj(now);
-        benevole.setAdviseSent(false);
-    }
-
     public List<Benevole> findAll() {
         return benevoleRepository.findAll();
-    }
-
-    public List<Benevole> findBenevolesToAdvise() {
-        ZoneId z = ZoneId.of( "Europe/Paris" );
-        LocalDateTime now = LocalDateTime.now(z);
-        return benevoleRepository.findBenevolesToAdvise(now.minusMinutes(confirmationDelayMinutes));
     }
 
     public Benevole findById(Integer benevoleId) {
@@ -136,7 +110,7 @@ public class BenevoleService {
     }
 
     public void deleteById(Integer benevoleId) {
-        benevoleRepository.findForConfirmation(benevoleId).ifPresent(benevole -> {
+        benevoleRepository.findByIdForUpdate(benevoleId).ifPresent(benevole -> {
             benevole.getCroisements().forEach(croisement -> mouvementBenevoleService.enregistrer(
                     benevole, MouvementBenevole.Type.DESINSCRIPTION, croisement));
             mouvementBenevoleService.enregistrer(benevole, MouvementBenevole.Type.SUPPRESSION, null);

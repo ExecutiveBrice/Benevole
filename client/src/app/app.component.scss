@@ -207,7 +207,7 @@
 }
 
 .toast-container {
-  // Évite que les notifications recouvrent l'en-tête ou les actions de page,
+  // Évite que les messages de retour recouvrent l'en-tête ou les actions de page,
   // y compris sur les écrans mobiles de faible hauteur.
   top: 300px !important;
   z-index: 1100;

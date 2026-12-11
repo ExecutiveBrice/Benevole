@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthService, ToastService } from '../../services';
+import { AuthService, ToastService, TransmissionService } from '../../services';
 import { BootstrapModalService } from '../../services/bootstrap-modal.service';
 import { GestionComponent } from './gestion.component';
 
@@ -66,5 +66,40 @@ describe('Droits après connexion à un évènement', () => {
     expect(component.authorize).toBeFalse();
     expect(component.loadPage).not.toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith(['/', 2]);
+  });
+});
+
+describe('Envoi des e-mails de gestion', () => {
+  it('transmet les identifiants sélectionnés et affiche le bilan partiel', async () => {
+    TestBed.configureTestingModule({
+      imports: [GestionComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), TransmissionService]
+    });
+    spyOn(GestionComponent.prototype, 'ngOnInit');
+    const fixture = TestBed.createComponent(GestionComponent);
+    const component = fixture.componentInstance;
+    component.authorize = true;
+    component.emailStands = [{ nom: 'Accueil', benevoles: [12, 34] }];
+    component.emailInfo.subject = 'Informations';
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#emailStand');
+    select.selectedIndex = 0;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const bouton: HTMLButtonElement = fixture.nativeElement.querySelector('button.btn-primary');
+    bouton.click();
+
+    const requests = TestBed.inject(HttpTestingController);
+    const request = requests.expectOne({ method: 'POST', url: `${environment.url}email/` });
+    expect(request.request.body.to).toEqual([12, 34]);
+    request.flush({ total: 2, acceptes: 1 });
+    expect(TestBed.inject(ToastService).toasts).toContain(jasmine.objectContaining({
+      type: 'warning',
+      title: 'Envoi partiel'
+    }));
+    requests.verify();
+    component.editor.destroy();
   });
 });

@@ -3,7 +3,6 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
-import { PushNotificationService } from './services/push-notification.service';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
@@ -11,7 +10,6 @@ describe('AppComponent', () => {
       imports: [AppComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-    spyOnProperty(TestBed.inject(PushNotificationService), 'supported').and.returnValue(false);
   });
 
   it('should render the application title', () => {

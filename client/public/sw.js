@@ -1,8 +1,8 @@
-const CACHE_NAME = 'benevoles-shell-v8';
+const CACHE_NAME = 'benevoles-shell-v9';
 const NETWORK_TIMEOUT = 8000;
 const APP_BASE = self.registration.scope;
 const appUrl = (path) => new URL(path, APP_BASE).href;
-const APP_SHELL = ['notification.html', 'notification.js', 'manifest.webmanifest', 'icons/app-icon.svg'].map(appUrl);
+const APP_SHELL = ['manifest.webmanifest', 'icons/app-icon.svg'].map(appUrl);
 
 async function fetchWithTimeout(request) {
   const controller = new AbortController();
@@ -89,6 +89,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key.startsWith('benevoles-shell-') && key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(async () => {
+        // Désabonner les navigateurs qui utilisaient les anciennes versions.
+        try {
+          const subscription = await self.registration.pushManager?.getSubscription();
+          await subscription?.unsubscribe();
+        } catch { /* La mise à jour du cache reste utilisable. */ }
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -99,8 +106,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (event.request.mode === 'navigate') {
-    const fallback = new URL(event.request.url).pathname === new URL('notification.html', APP_BASE).pathname
-      ? appUrl('notification.html') : appUrl('index.html');
+    const fallback = appUrl('index.html');
     const cache = caches.open(CACHE_NAME);
     // Le cache installé contient une version complète : l'afficher sans attendre
     // le réseau, notamment à la réouverture de l'application après une veille.
@@ -108,7 +114,7 @@ self.addEventListener('fetch', (event) => {
     const response = (async () => {
       const result = await fetchWithTimeout(event.request);
       if (!result.ok) throw new Error('Application indisponible');
-      if (fallback === appUrl('index.html')) await cacheApplication(result.clone());
+      await cacheApplication(result.clone());
       return result;
     })();
     event.waitUntil(response.catch(() => { /* conserver la dernière version complète */ }));
@@ -139,76 +145,5 @@ self.addEventListener('fetch', (event) => {
       try { await cache.put(event.request, response.clone()); } catch { /* cache saturé */ }
     }
     return response;
-  })());
-});
-
-// Les traces ne contiennent ni payload, ni endpoint, ni secret d'abonnement.
-async function reportPushStatus(status, at, errorName) {
-  const diagnostic = { type: 'benevoles.push-status', status, at, ...(errorName ? { errorName } : {}) };
-  if (status === 'display-failed') console.error('[Bénévoles Push]', diagnostic);
-  else console.info('[Bénévoles Push]', diagnostic);
-  try {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const client of windows) {
-      try { client.postMessage(diagnostic); } catch { /* un onglet a pu se fermer */ }
-    }
-  } catch { /* le diagnostic ne doit pas empêcher la notification native */ }
-}
-
-self.addEventListener('push', (event) => {
-  const at = new Date().toISOString();
-  let payload = {};
-  try {
-    const data = event.data ? event.data.json() : {};
-    if (data && typeof data === 'object' && !Array.isArray(data)) payload = data;
-  } catch { /* afficher le message par défaut */ }
-  let url = new URL('#/', APP_BASE);
-  try {
-    const target = new URL(payload.url || '#/', APP_BASE);
-    if (target.origin === self.location.origin) url = target;
-  } catch { /* conserver l'accueil */ }
-  event.waitUntil((async () => {
-    await reportPushStatus('received', at);
-    try {
-      await self.registration.showNotification(payload.title || 'Bénévoles', {
-        body: payload.body || 'Vos choix ont bien été pris en compte.',
-        icon: appUrl('icons/app-icon-192.png'),
-        badge: appUrl('icons/app-icon-192.png'),
-        tag: payload.tag || 'confirmation',
-        // Une nouvelle confirmation doit alerter même si elle remplace l'ancienne.
-        renotify: true,
-        data: { url: url.href, at },
-      });
-    } catch (error) {
-      await reportPushStatus('display-failed', at, error?.name || 'Error');
-      throw error;
-    }
-    // La résolution confirme la demande d'affichage, pas la lecture par l'utilisateur.
-    await reportPushStatus('display-requested', at);
-  })());
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  let eventUrl;
-  try { eventUrl = new URL(event.notification.data?.url || '#/', APP_BASE); }
-  catch { return; }
-  if (eventUrl.origin !== self.location.origin) return;
-  const target = new URL('notification.html', APP_BASE);
-  // Le fragment conserve le message reçu sans le transmettre au serveur.
-  target.hash = new URLSearchParams({
-    title: event.notification.title || 'Bénévoles',
-    body: event.notification.body || 'Vos choix ont bien été pris en compte.',
-    url: eventUrl.href,
-    at: event.notification.data?.at || '',
-  }).toString();
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find(client => new URL(client.url).pathname === target.pathname);
-    if (existing) {
-      await existing.navigate(target.href);
-      return existing.focus();
-    }
-    return self.clients.openWindow(target.href);
   })());
 });

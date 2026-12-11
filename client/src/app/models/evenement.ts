@@ -29,7 +29,6 @@ export class Evenement {
   lock!: boolean;
   needtel!: boolean;
   basique!: boolean;
-  notification!: boolean;
   recapitulatifQuotidien: boolean = false;
   couleurFond!: string;
   couleurBandeau!: string;

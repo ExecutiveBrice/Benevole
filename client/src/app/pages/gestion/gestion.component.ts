@@ -12,6 +12,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { LocalStand } from '../../models/local/stand';
 import { ModalAccessGestionComponent } from '../../components/modalAccessGestion/modalAccessGestion.component';
 import { BootstrapModalService } from '../../services/bootstrap-modal.service';
+import { finalize } from 'rxjs';
 
 
 @Component({
@@ -62,7 +63,7 @@ export class GestionComponent implements OnInit {
   emailStands: LocalStand[] = []
   benevoles: Benevole[] = [];
 
-  sendingProgress!: boolean;
+  sendingProgress = false;
 
   selectedDeviceObj: any
   evenement?: Evenement;
@@ -269,18 +270,35 @@ export class GestionComponent implements OnInit {
 
 
   envoiMail() {
-    if (this.emailInfo.to.length > 0) {
-      this.mailService.sendMail(this.emailInfo)
-        .subscribe(res => {
-          this.toastr.success("Les " + this.emailInfo.to.length + " emails sont bien partis", 'Bravo');
-        }, err => {
-          this.toastr.error("Il y a eu un problème lors de l'envoi des mails", 'Erreur');
-          console.log(err);
-        });
-    } else {
+    if (this.sendingProgress) return;
+    if (!this.emailInfo.to.length) {
       this.toastr.error("Il faut choisir une mailing-liste avec au moins un bénévole", 'Erreur');
+      return;
+    }
+    if (!this.emailInfo.subject?.trim() || !this.emailInfo.text?.trim()) {
+      this.toastr.error("Renseignez l’objet et le contenu du message.", 'Erreur');
+      return;
     }
 
+    this.sendingProgress = true;
+    this.mailService.sendMail(this.emailInfo)
+      .pipe(finalize(() => this.sendingProgress = false))
+      .subscribe({
+        next: ({ acceptes, total }) => {
+          const bilan = `${acceptes} e-mail(s) sur ${total} accepté(s) par Brevo.`;
+          if (acceptes === total) {
+            this.toastr.success(bilan);
+          } else {
+            this.toastr.warning(bilan, 'Envoi partiel');
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          const message = error.status === 502 && error.error?.acceptes === 0
+            ? "Aucun e-mail n’a été accepté. Consultez les journaux du serveur."
+            : "Impossible de confirmer l’envoi des e-mails.";
+          this.toastr.error(message, 'Erreur');
+        }
+      });
   }
 
 

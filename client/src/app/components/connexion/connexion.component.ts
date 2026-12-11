@@ -5,8 +5,6 @@ import {BenevoleService, BenevoleSessionService, TransmissionService} from '../.
 import { ToastService } from '../../services';
 import {HttpErrorResponse} from '@angular/common/http';
 import {Router} from "@angular/router";
-import { NotificationsComponent } from '../notifications/notifications.component';
-import { PushNotificationService } from '../../services/push-notification.service';
 
 interface GroupeCreneaux {
   type: number;
@@ -18,7 +16,7 @@ interface GroupeCreneaux {
 @Component({
   selector: 'app-connexion',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NotificationsComponent],
+  imports: [FormsModule, ReactiveFormsModule],
   templateUrl: './connexion.component.html',
   styleUrl: './connexion.component.scss'
 })
@@ -44,7 +42,6 @@ export class ConnexionComponent implements OnInit {
     public benevoleService: BenevoleService,
     public transmissionService: TransmissionService,
     private benevoleSessionService: BenevoleSessionService,
-    private pushNotifications: PushNotificationService,
     private router: Router,
     private toastr: ToastService,
     public formBuilder: FormBuilder,
@@ -72,19 +69,6 @@ export class ConnexionComponent implements OnInit {
       // Attendre le rendu du changement de panneau avant de donner le focus.
       setTimeout(() => this.firstConnexionField?.nativeElement.focus());
     });
-
-    if (new URLSearchParams(window.location.hash.split('#').pop()).has('notifications')) {
-      this.pushNotifications.consumeInvitation(this.evenement.id).then(benevole => {
-        if (!benevole) return;
-        this.benevole = benevole;
-        this.userExist = true;
-        this.formulaireBenevole.patchValue({ nom: benevole.nom, prenom: benevole.prenom, email: benevole.email });
-        this.transmissionService.benevoleTransmission(benevole);
-        this.actionEmitter.emit(false);
-        this.changeDetectorRef.markForCheck();
-      }).catch(() => this.toastr.error('Ce lien personnel est invalide, expiré ou déjà utilisé. Demandez un nouveau lien à l’organisateur.', 'Notifications'));
-      return;
-    }
 
     this.benevoleEmail = this.benevoleSessionService.getEmail() ?? '';
     if (this.benevoleEmail != null) {
@@ -238,10 +222,6 @@ export class ConnexionComponent implements OnInit {
       this.benevoleService.add(this.benevole, this.evenement?.id).subscribe({
         next: (benevole) => {
           benevole.croisements = [];
-          if (benevole.notificationToken) {
-            try { this.pushNotifications.remember(this.evenement.id, benevole.id, benevole.notificationToken); }
-            catch { this.toastr.error('Le stockage de cet appareil est désactivé. Un lien personnel sera nécessaire pour activer les notifications.', 'Notifications'); }
-          }
           this.benevole = benevole;
 
           this.userExist = true;

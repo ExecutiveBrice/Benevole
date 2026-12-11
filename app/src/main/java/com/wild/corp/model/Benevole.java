@@ -6,9 +6,6 @@ import com.fasterxml.jackson.annotation.*;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -33,32 +30,6 @@ public class Benevole {
 
     @Column(name = "EMAIL", nullable = false)
     private String email;
-
-    @Column(name = "DATE_MAJ")
-    private LocalDateTime dateMaj;
-
-    @Column(name = "ADVISE_SENT")
-    private Boolean adviseSent;
-
-    // Retourné uniquement lors de la création, jamais lors des lectures publiques.
-    @Transient
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private String notificationToken;
-
-    @JsonIgnore
-    @OneToMany(mappedBy = "benevole", cascade = CascadeType.ALL, orphanRemoval = true)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private List<NotificationAccess> notificationAccesses;
-
-    @JsonIgnore
-    @OneToMany(mappedBy = "benevole", cascade = CascadeType.ALL, orphanRemoval = true)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private List<ConfirmationDelivery> confirmationDeliveries;
 
     @ManyToMany
     @JsonIgnoreProperties({"benevoles"})

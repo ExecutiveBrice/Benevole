@@ -6,6 +6,10 @@ spring:
     username: ${DB_USER:benevoles}
     password: ${DB_PASSWORD:benevolespass}
     driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:remove-web-push.sql
   jpa:
     show_sql: false
     generate-ddl: true
@@ -27,12 +31,6 @@ server:
 # placer le mot de passe dans ce fichier :
 # APP_BOOTSTRAP_ADMIN_USERNAME (adresse e-mail) et APP_BOOTSTRAP_ADMIN_PASSWORD.
 app:
-  confirmation:
-    delay-minutes: ${APP_CONFIRMATION_DELAY_MINUTES:5}
-  push:
-    public-key: ${APP_PUSH_PUBLIC_KEY:}
-    private-key: ${APP_PUSH_PRIVATE_KEY:}
-    subject: ${APP_PUSH_SUBJECT:}
   # URL publique de l'application utilisée dans les liens de réinitialisation.
   frontend-url: ${APP_FRONTEND_URL:http://localhost:4200/}
   bootstrap-admin:

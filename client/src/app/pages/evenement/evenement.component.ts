@@ -10,15 +10,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ConnexionComponent } from "../../components/connexion/connexion.component";
 import { PlanningComponent } from "../../components/planning/planning.component";
 import { InfoComponent } from "../../components/info/info.component";
-import { EventNotificationPromptComponent } from '../../components/notifications/event-notification-prompt.component';
 
 @Component({
   selector: 'app-evenement',
   standalone: true,
   templateUrl: './evenement.component.html',
   styleUrls: ['./evenement.component.scss'],
-  
-  imports: [ConnexionComponent, PlanningComponent, InfoComponent, EventNotificationPromptComponent],
+
+  imports: [ConnexionComponent, PlanningComponent, InfoComponent],
   providers: [
     StandService,
     CroisementService,
@@ -84,7 +83,7 @@ export class EvenementComponent implements OnInit {
   cancelPanelSwipe(): void {
     this.swipeStart = undefined;
   }
-  
+
   constructor(public benevoleService: BenevoleService,
     public evenementService: EvenementService,
     public route: ActivatedRoute,
@@ -95,7 +94,7 @@ export class EvenementComponent implements OnInit {
     public mailService: MailService,
     public transmissionService: TransmissionService,
     private dernierEvenementService: DernierEvenementService,
-  
+
     public sanitizer: DomSanitizer,
     private changeDetectorRef: ChangeDetectorRef,
   ) { }
@@ -139,7 +138,7 @@ export class EvenementComponent implements OnInit {
   getEvenement(idEvenement: number): void {
     this.evenementService.getById(idEvenement).subscribe({
       next: (data) => {
-       
+
         this.evenement = data;
         this.dernierEvenementService.save(data.id);
         document.getElementsByTagName('html')[0].style.setProperty('--background-color', this.evenement!.couleurFond);

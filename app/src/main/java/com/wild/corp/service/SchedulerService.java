@@ -23,9 +23,6 @@ public class SchedulerService {
     private EvenementService evenementService;
 
     @Autowired
-    private ConfirmationService confirmationService;
-
-    @Autowired
     private RecapitulatifEvenementService recapitulatifEvenementService;
 
     @Scheduled(cron = "0 0 1 * * *", zone = "Europe/Paris")
@@ -59,18 +56,6 @@ public class SchedulerService {
                 benevoleService.findByEvenementId(evenement.getId()).forEach(benevole -> {
                     benevoleService.deleteForReset(benevole.getId());
                 });
-            }
-        });
-    }
-
-    @Scheduled(cron = "0 * * * * *")
-    public void adviseBenevoles() {
-        benevoleService.findBenevolesToAdvise().forEach(benevole -> {
-            try {
-                log.info("benevole to advise {}", benevole.getNom());
-                confirmationService.confirm(benevole.getId());
-            } catch (Exception exception) {
-                log.warn("Confirmation non traitée pour le bénévole {}", benevole.getId());
             }
         });
     }
