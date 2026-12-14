@@ -33,7 +33,6 @@ public class ConfigService {
         params.setTitle(Constante.TITLE);
         params.setUrl(getFrontendUrl());
         params.setUsing(Constante.USING);
-        params.setSignature(Constante.SIGNATURE);
         params.setManaging(Constante.MANAGING);
 
 

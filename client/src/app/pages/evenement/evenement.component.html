@@ -15,11 +15,17 @@
       </div>
 
       <div class="col-12 col-lg-4 event-panel" [class.mobile-panel-active]="activeMobilePanel === 1">
-        <app-planning
-          [benevole]="benevole"
-          [evenement]="currentEvenement"
-          (actionEmitter)="isBenevoleExiste($event)">
-        </app-planning>
+        @if (currentEvenement.planningMasque) {
+          <div class="card shadow-sm mb-3">
+            <p class="card-body mb-0 planning-hidden-message">{{ currentEvenement.messagePlanningMasque?.trim() || 'Le planning est temporairement indisponible.' }}</p>
+          </div>
+        } @else {
+          <app-planning
+            [benevole]="benevole"
+            [evenement]="currentEvenement"
+            (actionEmitter)="isBenevoleExiste($event)">
+          </app-planning>
+        }
       </div>
 
       <div class="col-12 col-lg-4 event-panel" [class.mobile-panel-active]="activeMobilePanel === 2">
@@ -36,5 +42,13 @@
   } @else {
 Evenement bloqué temporairement.
     Soyez patient
-}
+  }
+} @else if (erreurChargement(); as erreur) {
+  <div class="page-container">
+    <p class="alert alert-warning" role="alert">{{ erreur }}</p>
+  </div>
+} @else {
+  <div class="page-container">
+    <p role="status">Chargement de l’événement…</p>
+  </div>
 }

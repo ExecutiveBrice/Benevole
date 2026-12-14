@@ -1,0 +1,88 @@
+<div class="page-container mb-4">
+  <div class="mx-auto" style="max-width: 48rem">
+    <header class="mb-3">
+      <a class="btn btn-outline-secondary" [routerLink]="['/', id]">Retour à l’événement</a>
+    </header>
+
+    @if (chargement()) {
+      <p role="status">Chargement du sondage…</p>
+    }
+    @if (erreur()) {
+      <div class="alert alert-danger" role="alert">
+        {{ erreur() }}
+        @if (!vue() || questionnaireModifie()) {
+          <button class="btn btn-sm btn-outline-danger ms-2" type="button" (click)="charger()">Recharger le sondage</button>
+        }
+      </div>
+    }
+
+    @if (vue(); as sondage) {
+      <div class="card mb-3">
+        <div class="card-body">
+          <h1 class="h3 mb-0 text-break">{{ sondage.questionnaire.titre }}</h1>
+          @if (sondage.questionnaire.description) {
+            <p class="mt-2 mb-0 text-break" style="white-space: pre-wrap">{{ sondage.questionnaire.description }}</p>
+          }
+        </div>
+      </div>
+
+      @if (sondage.participation === 'REPONDU') {
+        <p class="alert alert-success" role="status">
+          {{ confirmation() ? 'Merci, vos réponses ont été enregistrées.' : 'Vous avez déjà répondu à ce sondage.' }}
+        </p>
+      } @else if (sondage.participation === 'IDENTIFICATION') {
+        <div class="card">
+          <div class="card-body">
+            <p>Identifiez-vous comme bénévole de l’événement pour répondre au sondage.</p>
+            <a class="btn btn-primary" [routerLink]="['/', id]" [queryParams]="{ identification: 1 }">M’identifier</a>
+          </div>
+        </div>
+      } @else {
+        <form (ngSubmit)="envoyer(sondage)">
+          @for (question of sondage.questionnaire.questions; track $index; let qi = $index) {
+            <div class="card mb-3">
+              <fieldset class="card-body" [disabled]="envoi() || questionnaireModifie()">
+                <legend class="float-none h6 mb-2 text-break">
+                  {{ question.libelle }}
+                  @if (question.obligatoire) {
+                    <span class="fw-normal text-body-secondary">(obligatoire)</span>
+                  }
+                </legend>
+                @if (question.type === 'REPONSE_LIBRE') {
+                  <textarea class="form-control" rows="3" maxlength="4000" [required]="question.obligatoire"
+                    [attr.aria-label]="question.libelle" [name]="'texte-' + qi" [(ngModel)]="reponses[qi].texte"></textarea>
+                } @else {
+                  @if (question.type === 'CHOIX_MULTIPLES') {
+                    <p class="small text-body-secondary mb-2">Plusieurs choix possibles</p>
+                  }
+                  @for (choix of question.choix; track $index; let ci = $index) {
+                    <label class="form-check">
+                      @if (question.type === 'CHOIX_UNIQUE') {
+                        <input class="form-check-input" type="radio" [name]="'choix-' + qi"
+                          [checked]="reponses[qi].choix[0] === ci" (change)="reponses[qi].choix = [ci]">
+                      } @else {
+                        <input #caseChoix class="form-check-input" type="checkbox" [checked]="reponses[qi].choix.includes(ci)"
+                          (change)="selectionner(qi, ci, caseChoix.checked)">
+                      }
+                      <span class="form-check-label text-break">{{ choix }}</span>
+                    </label>
+                  }
+                  @if (question.type === 'CHOIX_UNIQUE' && !question.obligatoire) {
+                    <label class="form-check">
+                      <input class="form-check-input" type="radio" [name]="'choix-' + qi"
+                        [checked]="!reponses[qi].choix.length" (change)="reponses[qi].choix = []">
+                      <span class="form-check-label">Sans réponse</span>
+                    </label>
+                  }
+                }
+              </fieldset>
+            </div>
+          }
+          <button class="btn btn-primary" type="submit" [disabled]="envoi() || questionnaireModifie()">
+            {{ envoi() ? 'Envoi…' : 'Envoyer mes réponses' }}
+          </button>
+        </form>
+      }
+    }
+  </div>
+</div>

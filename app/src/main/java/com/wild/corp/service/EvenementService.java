@@ -39,8 +39,6 @@ public class EvenementService {
         initialiserChampsTexte(evenement);
         evenementRepository.save(evenement);
         evenement.setLock(Constante.LOCK);
-        evenement.setValidation(Constante.VALIDATION);
-        evenement.setSignature(Constante.SIGNATURE);
 
 
         evenementRepository.save(evenement);
@@ -98,8 +96,6 @@ public class EvenementService {
         evenement.setContactTel(valeurParDefaut(evenement.getContactTel()));
         evenement.setContactEmail(valeurParDefaut(evenement.getContactEmail()));
         evenement.setSitepersourl(valeurParDefaut(evenement.getSitepersourl()));
-        evenement.setValidation(valeurParDefaut(evenement.getValidation()));
-        evenement.setSignature(valeurParDefaut(evenement.getSignature()));
         evenement.setMessageAccueil(valeurParDefaut(evenement.getMessageAccueil()));
         evenement.setMessagePlanning(valeurParDefaut(evenement.getMessagePlanning()));
         evenement.setMessageInfo(valeurParDefaut(evenement.getMessageInfo()));
@@ -190,8 +186,6 @@ public class EvenementService {
 
         event.setAfficherBenevoles(evenement.isAfficherBenevoles());
 
-        event.setSignature(evenement.getSignature());
-        event.setValidation(evenement.getValidation());
         event.setLock(evenement.isLock());
 
         event.setBasique(evenement.getBasique());
@@ -211,6 +205,10 @@ public class EvenementService {
         event.setBodyFont(evenement.getBodyFont());
 
         return evenementRepository.save(event);
+    }
+
+    public boolean updateParametresPlanning(int evenementId, Boolean masque, String message) {
+        return evenementRepository.updateParametresPlanning(evenementId, masque, message) > 0;
     }
 
     public List<Evenement> findAll() {

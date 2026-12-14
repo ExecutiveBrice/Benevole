@@ -147,25 +147,6 @@
 
       <details class="card settings-section">
         <summary class="card-header">
-          <span><span class="app-icon" aria-hidden="true">mail</span> E-mails</span>
-          <span class="settings-summary">Validation et signature</span>
-        </summary>
-        <div class="card-body settings-section-content settings-editors">
-          <div>
-            <label class="form-label" for="validation">Contenu de l’e-mail de validation</label>
-            <ngx-editor-menu [toolbar]="toolbar" [editor]="editorValidation"></ngx-editor-menu>
-            <ngx-editor id="validation" [editor]="editorValidation" formControlName="validation" [disabled]="false" placeholder="Contenu"></ngx-editor>
-          </div>
-          <div>
-            <label class="form-label" for="signature">Signature automatique des e-mails</label>
-            <ngx-editor-menu [toolbar]="toolbar" [editor]="editorSignature"></ngx-editor-menu>
-            <ngx-editor id="signature" [editor]="editorSignature" formControlName="signature" [disabled]="false" placeholder="Une signature dans les e-mails de validation"></ngx-editor>
-          </div>
-        </div>
-      </details>
-
-      <details class="card settings-section">
-        <summary class="card-header">
           <span><span class="app-icon" aria-hidden="true">palette</span> Apparence</span>
           <span class="settings-summary">Polices</span>
         </summary>

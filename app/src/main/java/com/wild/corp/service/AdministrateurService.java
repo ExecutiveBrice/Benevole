@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -40,6 +41,7 @@ public class AdministrateurService implements UserDetailsService {
     private final AdministrateurRepository administrateurRepository;
     private final EvenementRepository evenementRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final BenevoleService benevoleService;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final String frontendUrl;
@@ -48,12 +50,14 @@ public class AdministrateurService implements UserDetailsService {
     public AdministrateurService(AdministrateurRepository administrateurRepository,
                                  EvenementRepository evenementRepository,
                                  PasswordResetTokenRepository passwordResetTokenRepository,
+                                 BenevoleService benevoleService,
                                  PasswordEncoder passwordEncoder,
                                  EmailService emailService,
                                  @Value("${app.frontend-url}") String frontendUrl) {
         this.administrateurRepository = administrateurRepository;
         this.evenementRepository = evenementRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.benevoleService = benevoleService;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.frontendUrl = frontendUrl.endsWith("/") ? frontendUrl : frontendUrl + "/";
@@ -73,7 +77,7 @@ public class AdministrateurService implements UserDetailsService {
     }
 
     public AdministrateurRessource creer(AdministrateurCreationRessource request) {
-        String username = request.username().trim().toLowerCase();
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
         if (administrateurRepository.findByUsernameIgnoreCase(username).isPresent()) {
             throw new IllegalArgumentException("Cet identifiant est déjà utilisé");
         }
@@ -87,6 +91,7 @@ public class AdministrateurService implements UserDetailsService {
         administrateur.setSuperadmin(request.superadmin());
         administrateur.setEvenements(eventsFor(request.evenementIds(), request.superadmin()));
         Administrateur administrateurCree = administrateurRepository.save(administrateur);
+        assurerFichesBenevoles(administrateurCree);
         creerEtEnvoyerJetonInvitation(administrateurCree);
         return toRessource(administrateurCree);
     }
@@ -94,7 +99,7 @@ public class AdministrateurService implements UserDetailsService {
     public AdministrateurRessource mettreAJour(Integer id, AdministrateurMiseAJourRessource request) {
         Administrateur administrateur = administrateurRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Administrateur introuvable"));
-        String username = request.username().trim().toLowerCase();
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
         administrateurRepository.findByUsernameIgnoreCase(username)
                 .filter(existant -> !existant.getId().equals(id))
                 .ifPresent(existant -> { throw new IllegalArgumentException("Cet identifiant est déjà utilisé"); });
@@ -112,7 +117,9 @@ public class AdministrateurService implements UserDetailsService {
             administrateur.setPasswordHash(passwordEncoder.encode(request.password()));
         }
         administrateur.setEvenements(eventsFor(request.evenementIds(), request.superadmin()));
-        return toRessource(administrateurRepository.save(administrateur));
+        Administrateur administrateurMisAJour = administrateurRepository.save(administrateur);
+        assurerFichesBenevoles(administrateurMisAJour);
+        return toRessource(administrateurMisAJour);
     }
 
     public AdministrateurRessource moi(String username) {
@@ -120,12 +127,14 @@ public class AdministrateurService implements UserDetailsService {
     }
 
     /** Vérifie les identifiants sans les conserver dans le navigateur. */
-    @Transactional(Transactional.TxType.SUPPORTS)
     public String authentifier(String username, String password) {
         return administrateurRepository.findByUsernameIgnoreCase(username.trim())
                 .filter(Administrateur::isEnabled)
                 .filter(administrateur -> passwordEncoder.matches(password, administrateur.getPasswordHash()))
-                .map(Administrateur::getUsername)
+                .map(administrateur -> {
+                    assurerFichesBenevoles(administrateur);
+                    return administrateur.getUsername();
+                })
                 .orElse(null);
     }
 
@@ -160,6 +169,9 @@ public class AdministrateurService implements UserDetailsService {
     /** Associe automatiquement un événement à l'administrateur qui le crée. */
     public void associerEvenement(String username, Integer evenementId) {
         Administrateur administrateur = getByUsername(username);
+        if (administrateur.getUsername().contains("@")) {
+            benevoleService.assurerFicheAdministrateur(administrateur.getUsername(), evenementId);
+        }
         // Un super-administrateur peut gérer tous les évènements sans affectation dédiée.
         if (administrateur.isSuperadmin()) {
             return;
@@ -167,6 +179,13 @@ public class AdministrateurService implements UserDetailsService {
         Evenement evenement = evenementRepository.findById(evenementId)
                 .orElseThrow(() -> new IllegalArgumentException("Événement introuvable"));
         administrateur.getEvenements().add(evenement);
+    }
+
+    private void assurerFichesBenevoles(Administrateur administrateur) {
+        administrateur.getEvenements().stream()
+                .map(Evenement::getId)
+                .sorted()
+                .forEach(id -> benevoleService.assurerFicheAdministrateur(administrateur.getUsername(), id));
     }
 
     public void verifierAccesEvenement(String username, Integer evenementId) {

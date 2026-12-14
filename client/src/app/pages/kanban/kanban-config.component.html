@@ -1,0 +1,126 @@
+<div class="page-container">
+  <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Paramétrage Kanban</h1>
+    <a class="btn btn-outline-secondary" [routerLink]="['/', id]">Retour à l’événement</a>
+  </header>
+  @if (erreur()) {
+    <div class="alert alert-danger" role="alert">{{ erreur() }}
+      <button class="btn btn-sm btn-outline-danger ms-2" type="button" [disabled]="occupe()" (click)="charger()">Recharger le paramétrage</button>
+    </div>
+  }
+  @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
+
+  @if (tableau(); as board) {
+    <section class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5">Tableau</h2>
+        <form (ngSubmit)="sauverReglages()">
+          <fieldset class="d-grid gap-3" [disabled]="occupe()">
+            @if (board.administrationEvenement) {
+              <label class="form-check">
+                <input type="checkbox" class="form-check-input" name="actif" [(ngModel)]="reglages.actif">
+                <span class="form-check-label">Afficher l’onglet Kanban sur la page de l’événement</span>
+              </label>
+            }
+            @if (board.colonnes.length) {
+              <label>Colonne des nouvelles tâches
+                <select class="form-select" name="colonne" [(ngModel)]="reglages.colonneInitiale" required>
+                  @for (colonne of board.colonnes; track colonne.id) { <option [ngValue]="colonne.id">{{ colonne.nom }}</option> }
+                </select>
+              </label>
+            }
+            <div><button class="btn btn-primary" type="submit">Enregistrer le tableau</button></div>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+
+    <section class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5">Colonnes</h2>
+        @if (nouvelleColonne; as colonne) {
+          <form (ngSubmit)="ajouterColonne()">
+            <fieldset class="d-grid gap-2" [disabled]="occupe()">
+              <label>Nom <input class="form-control" name="nom" [(ngModel)]="colonne.nom" required maxlength="100"></label>
+              <label>Couleur <input class="form-control form-control-color" type="color" name="couleur" [(ngModel)]="colonne.couleur"></label>
+              <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="finale" [(ngModel)]="colonne.finale">
+                <span class="form-check-label">Les tâches de cette colonne sont terminées</span>
+              </label>
+              <div class="d-flex gap-2">
+                <button class="btn btn-primary" type="submit" [disabled]="!colonne.nom.trim()">Enregistrer</button>
+                <button class="btn btn-outline-secondary" type="button" (click)="nouvelleColonne = null">Annuler</button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <button class="btn btn-outline-primary" type="button" [disabled]="occupe()" (click)="ouvrirAjoutColonne()">Ajouter une colonne</button>
+        }
+      </div>
+    </section>
+
+    <div class="row g-3">
+      <div class="col-12 col-xl-6">
+        <section class="card h-100">
+          <div class="card-body">
+            <h2 class="h5">Types de tâches</h2>
+            @if (board.types.length) {
+              <ul class="list-group mb-3">
+                @for (item of board.types; track item.id) {
+                  <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="text-break">{{ item.nom }}</span>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="occupe()" (click)="editerType(item)">Modifier</button>
+                      <button class="btn btn-sm btn-outline-danger" type="button" [disabled]="occupe()" (click)="supprimerType(item)">Supprimer</button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+            <form (ngSubmit)="sauverType()">
+              <fieldset class="d-grid gap-2" [disabled]="occupe()">
+                <label>{{ type.id ? 'Renommer le type' : 'Nom du nouveau type' }}
+                  <input class="form-control" name="type" [(ngModel)]="type.nom" maxlength="100" required>
+                </label>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline-primary" type="submit">{{ type.id ? 'Enregistrer' : 'Ajouter le type' }}</button>
+                  @if (type.id) { <button class="btn btn-outline-secondary" type="button" (click)="editerType()">Annuler</button> }
+                </div>
+              </fieldset>
+            </form>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-xl-6">
+        <section class="card h-100">
+          <div class="card-body">
+            <h2 class="h5">Contributeurs du Kanban</h2>
+            @if (board.benevoles.length) {
+              <p>Enregistrez la sélection pour donner le rôle Contributeur aux bénévoles cochés.</p>
+              <form (ngSubmit)="sauverContributeurs()">
+                <fieldset [disabled]="occupe()">
+                  <ul class="list-group mb-3">
+                    @for (personne of board.benevoles; track personne.id) {
+                      <li class="list-group-item">
+                        <label class="form-check">
+                          <input class="form-check-input" type="checkbox" [checked]="selectionContributeurs().has(personne.id)"
+                            (change)="choisirContributeur(personne.id, $event.target.checked)">
+                          <span class="form-check-label">{{ personne.nom }}</span>
+                        </label>
+                      </li>
+                    }
+                  </ul>
+                  <button class="btn btn-outline-primary" type="submit">Enregistrer les contributeurs</button>
+                </fieldset>
+              </form>
+            } @else {
+              <p class="mb-0">Aucun bénévole inscrit.</p>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  } @else if (occupe()) {
+    <p role="status">Chargement du paramétrage Kanban…</p>
+  }
+</div>

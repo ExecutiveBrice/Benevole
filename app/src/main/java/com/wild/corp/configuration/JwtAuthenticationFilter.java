@@ -34,6 +34,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         }
+        String sessionKanban = request.getHeader("X-Kanban-Session");
+        if (SecurityContextHolder.getContext().getAuthentication() == null && sessionKanban != null
+                && request.getServletPath().startsWith("/kanban/")) {
+            String identite = jwtService.validateKanban(sessionKanban);
+            if (identite != null) {
+                SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                        identite, null, AuthorityUtils.createAuthorityList("ROLE_KANBAN_BENEVOLE")));
+            }
+        }
         filterChain.doFilter(request, response);
     }
 }

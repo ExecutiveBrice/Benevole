@@ -1,9 +1,9 @@
 package com.wild.corp.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -36,13 +36,25 @@ public class JwtService {
     }
 
     public JwtToken createToken(String username) {
+        return createToken(username, "");
+    }
+
+    public JwtToken createKanbanSession(int evenement, int benevole) {
+        return createToken(evenement + ":" + benevole, "kanban-volunteer:");
+    }
+
+    public String validateKanban(String token) {
+        return validate(token, "kanban-volunteer:");
+    }
+
+    private JwtToken createToken(String username, String usage) {
         try {
             long issuedAt = Instant.now().getEpochSecond();
             long expiresAt = issuedAt + expirationSeconds;
             String header = encodeJson("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
             String payload = encodeJson(objectMapper.writeValueAsString(new Claims(username, issuedAt, expiresAt)));
             String unsignedToken = header + "." + payload;
-            return new JwtToken(unsignedToken + "." + sign(unsignedToken), expiresAt);
+            return new JwtToken(unsignedToken + "." + sign(usage + unsignedToken), expiresAt);
         } catch (Exception exception) {
             throw new IllegalStateException("Impossible de créer le jeton de session", exception);
         }
@@ -50,20 +62,24 @@ public class JwtService {
 
     /** Retourne l'identifiant du compte uniquement si le jeton est intègre et non expiré. */
     public String validate(String token) {
+        return validate(token, "");
+    }
+
+    private String validate(String token, String usage) {
         try {
             String[] parts = token.split("\\.", -1);
             if (parts.length != 3 || !MessageDigest.isEqual(
-                    BASE64_URL_DECODER.decode(parts[2]), BASE64_URL_DECODER.decode(sign(parts[0] + "." + parts[1])))) {
+                    BASE64_URL_DECODER.decode(parts[2]), BASE64_URL_DECODER.decode(sign(usage + parts[0] + "." + parts[1])))) {
                 return null;
             }
             JsonNode claims = objectMapper.readTree(BASE64_URL_DECODER.decode(parts[1]));
             JsonNode subject = claims.get("sub");
             JsonNode expiration = claims.get("exp");
-            if (subject == null || subject.asText().isBlank() || expiration == null
+            if (subject == null || subject.asString().isBlank() || expiration == null
                     || Instant.now().getEpochSecond() >= expiration.asLong()) {
                 return null;
             }
-            return subject.asText();
+            return subject.asString();
         } catch (Exception exception) {
             return null;
         }

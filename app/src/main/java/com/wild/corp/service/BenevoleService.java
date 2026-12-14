@@ -37,11 +37,27 @@ public class BenevoleService {
     }
 
     public Benevole add(Benevole benevole, Integer evenementId) {
-
+        Evenement evenement = evenementRepository.findForUpdate(evenementId).orElseThrow();
         if(findByEmail(benevole.getEmail(), evenementId) != null){
             throw new RuntimeException("existe déjà");
         }
-        Evenement evenement = evenementRepository.findById(evenementId).get();
+        return creerFiche(benevole, evenement);
+    }
+
+    public void assurerFicheAdministrateur(String email, Integer evenementId) {
+        if (findByEmail(email, evenementId) != null) {
+            return;
+        }
+        Evenement evenement = evenementRepository.findForUpdate(evenementId).orElseThrow();
+        if (findByEmail(email, evenementId) == null) {
+            Benevole benevole = new Benevole();
+            benevole.setEmail(email);
+            benevole.setPrenom(email.split("@", 2)[0]);
+            creerFiche(benevole, evenement);
+        }
+    }
+
+    private Benevole creerFiche(Benevole benevole, Evenement evenement) {
         // Créer une nouvelle fiche même si la requête contient déjà un identifiant.
         benevole.setId(null);
         benevole.setCroisements(new java.util.ArrayList<>());
@@ -124,7 +140,9 @@ public class BenevoleService {
     }
 
     public Benevole findByEmail(String email, Integer evenementId) {
-        return benevoleRepository.findByEmailAndEvenementId(email, evenementId);
+        Benevole benevole = benevoleRepository.findByEmailAndEvenementId(email, evenementId);
+        return benevole != null ? benevole
+                : benevoleRepository.findFirstByEmailIgnoreCaseAndEvenementIdOrderByIdAsc(email, evenementId);
     }
 
     public List<Benevole> findByEvenementId(Integer evenementId) {

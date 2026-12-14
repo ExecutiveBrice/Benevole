@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { BenevoleSessionService } from './benevole-session.service';
 
 const AUTHORIZATION_KEY = 'benevole.jwt';
 const AUTHORIZATION_EXPIRATION_KEY = 'benevole.jwt-expiration';
@@ -14,7 +15,7 @@ interface AuthenticationToken {
 /** Conserve un JWT jusqu'à son expiration ou une déconnexion explicite. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private benevoleSession: BenevoleSessionService) {}
 
   login(username: string, password: string): Observable<void> {
     return this.http.post<AuthenticationToken>(`${environment.url}auth/connexion`, { username, password }).pipe(
@@ -24,6 +25,10 @@ export class AuthService {
         sessionStorage.removeItem(AUTHORIZATION_KEY);
         localStorage.removeItem('benevole.basic-authorization');
         sessionStorage.removeItem('benevole.basic-authorization');
+        const email = username.trim().toLowerCase();
+        if (email.includes('@')) {
+          this.benevoleSession.saveEmail(email);
+        }
       }),
       map(() => undefined),
     );

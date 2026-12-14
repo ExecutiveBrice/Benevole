@@ -33,6 +33,28 @@ function worker(base = '/', options = {}) {
   return { fire, dispatch };
 }
 
+test('désactive un service worker existant sur le serveur de développement', async () => {
+  const handlers = new Map();
+  const lifecycle = [];
+  vm.runInNewContext(readFileSync(new URL('../src/development/sw.js', import.meta.url), 'utf8'), {
+    self: {
+      addEventListener: (name, handler) => handlers.set(name, handler),
+      skipWaiting: async () => lifecycle.push('install'),
+      clients: { claim: async () => lifecycle.push('claim') },
+      registration: { unregister: async () => lifecycle.push('unregister') },
+    },
+  });
+
+  for (const name of ['install', 'activate']) {
+    let completed;
+    handlers.get(name)({ waitUntil: promise => completed = promise });
+    await completed;
+  }
+
+  assert.deepEqual(lifecycle, ['install', 'claim', 'unregister']);
+  assert.equal(handlers.has('fetch'), false);
+});
+
 test('désabonne un ancien appareil lors de l’activation du service worker', async () => {
   let unsubscribed = false;
   const deletedCaches = [];

@@ -23,7 +23,7 @@ class AccesParametrageServiceTest {
     private final Creneau creneau = creneau(20, 1);
     private final Croisement existant = croisement(30, stand(11, 2), creneau(21, 2));
     private final AccesParametrageService service = new AccesParametrageService(
-            new AdministrateurService(null, null, null, null, null, "http://localhost/") {
+            new AdministrateurService(null, null, null, null, null, null, "http://localhost/") {
                 @Override
                 public void verifierAccesEvenement(String username, Integer evenementId) {
                     if ("superadmin".equals(username)) {

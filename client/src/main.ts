@@ -1,11 +1,12 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { AppComponent } from './app/app.component';
+import { environment } from './environments/environment';
 
 bootstrapApplication(AppComponent, appConfig)
   .then(() => {
     window.dispatchEvent(new Event('benevoles:startup-ready'));
-    if ('serviceWorker' in navigator) {
+    if (environment.production && 'serviceWorker' in navigator) {
       let reloadingForServiceWorker = false;
       let hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {

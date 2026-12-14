@@ -19,4 +19,6 @@ public interface AdministrateurRepository extends JpaRepository<Administrateur, 
     @Query("select e from Administrateur a join a.evenements e where a.username = :username")
     List<Evenement> findEvenementsByUsername(String username);
 
+    boolean existsByIdAndEvenements_Id(Integer compteId, Integer evenementId);
+
 }

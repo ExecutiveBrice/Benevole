@@ -2,6 +2,7 @@ package com.wild.corp.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -49,12 +50,6 @@ public class Evenement {
 
     private String sitepersourl;
 
-    @Column(columnDefinition = "TEXT")
-    private String validation;
-
-    @Column(columnDefinition = "TEXT")
-    private String signature;
-
     private boolean afficherMessageAccueil;
 
     @Column(columnDefinition = "TEXT")
@@ -64,6 +59,14 @@ public class Evenement {
 
     @Column(columnDefinition = "TEXT")
     private String messagePlanning;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(nullable = false, updatable = false, columnDefinition = "boolean default false")
+    private boolean planningMasque;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(updatable = false, columnDefinition = "TEXT")
+    private String messagePlanningMasque;
 
     private boolean afficherMessageInfo;
 
@@ -79,6 +82,14 @@ public class Evenement {
     private Boolean recapitulatifQuotidien = false;
 
     private boolean lock;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(nullable = false, updatable = false, columnDefinition = "boolean default false")
+    private boolean kanbanActif;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(nullable = false, updatable = false, columnDefinition = "boolean default false")
+    private boolean sondageActif;
 
     private String couleurFond;
 

@@ -4,11 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { jwtAuthenticationInterceptor } from './auth.interceptor';
+import { BenevoleSessionService } from './benevole-session.service';
 
 describe('Session JWT', () => {
   let auth: AuthService;
   let http: HttpClient;
   let requests: HttpTestingController;
+  let benevoleSession: BenevoleSessionService;
   let expiration: number;
 
   function token(tag = 'session'): string {
@@ -32,6 +34,8 @@ describe('Session JWT', () => {
       providers: [provideHttpClient(withInterceptors([jwtAuthenticationInterceptor])), provideHttpClientTesting()]
     });
     auth = TestBed.inject(AuthService);
+    benevoleSession = TestBed.inject(BenevoleSessionService);
+    benevoleSession.clear();
     http = TestBed.inject(HttpClient);
     requests = TestBed.inject(HttpTestingController);
     expiration = Math.floor(Date.now() / 1000) + 3600;
@@ -40,11 +44,12 @@ describe('Session JWT', () => {
   afterEach(() => {
     requests.verify();
     auth.logout();
+    benevoleSession.clear();
   });
 
   it('réutilise la session après reconstruction du service et pour les pages protégées', () => {
     const jwt = login();
-    const restoredAuth = new AuthService(http);
+    const restoredAuth = new AuthService(http, benevoleSession);
     expect(restoredAuth.isAuthenticated()).toBeTrue();
     expect(restoredAuth.authorizationHeader()).toBe(`Bearer ${jwt}`);
     http.get(`${environment.url}administrateurs/moi`).subscribe();
@@ -65,7 +70,23 @@ describe('Session JWT', () => {
   it('supprime le jeton et son expiration lors de la déconnexion', () => {
     login();
     auth.logout();
-    expect(new AuthService(http).isAuthenticated()).toBeFalse();
+    expect(new AuthService(http, benevoleSession).isAuthenticated()).toBeFalse();
+  });
+
+  it('ouvre aussi la session bénévole après validation du mot de passe administrateur', () => {
+    auth.login(' Administrateur@Example.org ', 'mot-de-passe-fictif').subscribe();
+    const request = requests.expectOne(`${environment.url}auth/connexion`);
+    expect(benevoleSession.getEmail()).toBeNull();
+    request.flush({ token: token(), expiresAt: expiration });
+    expect(benevoleSession.getEmail()).toBe('administrateur@example.org');
+    expect(auth.isAuthenticated()).toBeTrue();
+  });
+
+  it('une session bénévole utilisant la même adresse ne donne aucun accès administrateur', () => {
+    benevoleSession.saveEmail('administrateur@example.org');
+    expect(auth.authorizationHeader()).toBeNull();
+    expect(benevoleSession.getEmail()).toBe('administrateur@example.org');
+    requests.expectNone(`${environment.url}auth/connexion`);
   });
 
   it('restaure aussi les jetons précédents sans expiration stockée séparément', () => {

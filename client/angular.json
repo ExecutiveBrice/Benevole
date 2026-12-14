@@ -69,7 +69,19 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": ["sw.js"]
+                },
+                {
+                  "glob": "sw.js",
+                  "input": "src/development",
+                  "output": "/"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

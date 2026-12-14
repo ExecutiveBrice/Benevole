@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormsModule, Validators, ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Benevole, Croisement, Evenement } from '../../models';
 import { OrderByPipe } from "../../services/sort.pipe";
 import { ConfigService, FileService, ToastService } from '../../services';
@@ -12,7 +13,7 @@ import { createEventCalendar } from '../../utils/event-calendar';
 @Component({
   selector: 'app-info',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, DatePipe],
+  imports: [FormsModule, ReactiveFormsModule, DatePipe, RouterLink],
   templateUrl: './info.component.html',
   styleUrl: './info.component.scss'
 })

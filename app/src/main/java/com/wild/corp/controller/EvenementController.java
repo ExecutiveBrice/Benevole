@@ -39,9 +39,23 @@ public class EvenementController {
     @RequestMapping(value = "/", method = RequestMethod.PUT)
     public ResponseEntity<Evenement> update(@RequestBody Evenement evenement, Authentication authentication) {
         administrateurService.verifierAccesEvenement(authentication.getName(), evenement.getId());
-        evenementService.update(evenement);
-        return new ResponseEntity<>(evenement, HttpStatus.OK);
+        return ResponseEntity.ok(evenementService.update(evenement));
     }
+
+    @PutMapping("/{id}/planning")
+    public ResponseEntity<Void> updateParametresPlanning(@PathVariable int id, @RequestBody ParametresPlanning parametres,
+                                                        Authentication authentication) {
+        administrateurService.verifierAccesEvenement(authentication.getName(), id);
+        if (parametres.planningMasque() == null && parametres.messagePlanningMasque() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (!evenementService.updateParametresPlanning(id, parametres.planningMasque(), parametres.messagePlanningMasque())) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    public record ParametresPlanning(Boolean planningMasque, String messagePlanningMasque) {}
 
     @RequestMapping(value = "/", method = RequestMethod.DELETE)
     public ResponseEntity<?> delete(@RequestParam Integer id, Authentication authentication) {

@@ -1,8 +1,10 @@
 package com.wild.corp.service;
 
+import com.wild.corp.BenevoleWebApp;
 import com.wild.corp.model.Evenement;
 import com.wild.corp.repositories.EvenementRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 import java.lang.reflect.Proxy;
 import java.time.LocalDate;
@@ -11,6 +13,38 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EvenementServiceTest {
+    @Test
+    void enregistreIndependammentLeMasquageDuPlanningEtSonMessage() {
+        try (var context = new SpringApplicationBuilder(BenevoleWebApp.class).run(
+                "--server.port=0",
+                "--spring.datasource.url=jdbc:h2:mem:parametres-planning",
+                "--spring.datasource.driver-class-name=org.h2.Driver",
+                "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+                "--spring.jpa.hibernate.ddl-auto=create-drop",
+                "--spring.sql.init.mode=never")) {
+            var repository = context.getBean(EvenementRepository.class);
+            var service = context.getBean(EvenementService.class);
+            var evenement = repository.save(new Evenement());
+            int id = evenement.getId();
+            assertFalse(service.findById(id).isPlanningMasque());
+
+            assertTrue(service.updateParametresPlanning(id, true, null));
+            assertTrue(service.updateParametresPlanning(id, null, "Ouverture lundi"));
+            assertTrue(service.findById(id).isPlanningMasque());
+            assertEquals("Ouverture lundi", service.findById(id).getMessagePlanningMasque());
+
+            service.update(evenement);
+            assertTrue(service.findById(id).isPlanningMasque());
+            assertEquals("Ouverture lundi", service.findById(id).getMessagePlanningMasque());
+
+            assertTrue(service.updateParametresPlanning(id, false, null));
+            assertFalse(service.findById(id).isPlanningMasque());
+            assertEquals("Ouverture lundi", service.findById(id).getMessagePlanningMasque());
+            assertTrue(service.updateParametresPlanning(id, null, ""));
+            assertEquals("", service.findById(id).getMessagePlanningMasque());
+        }
+    }
+
     @Test
     void enregistreEtEffaceLesInformationsPratiques() throws Exception {
         Evenement existant = new Evenement();

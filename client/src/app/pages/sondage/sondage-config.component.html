@@ -1,0 +1,174 @@
+<div class="page-container mb-4">
+  <div class="mx-auto" style="max-width: 54rem">
+    <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">Paramétrage du sondage</h1>
+      <a class="btn btn-outline-secondary" routerLink="..">Retour à la gestion</a>
+    </header>
+
+    @if (chargement()) {
+      <p role="status">Chargement du paramétrage…</p>
+    }
+    @if (erreur() && !configuration()) {
+      <div class="alert alert-danger" role="alert">
+        {{ erreur() }}
+        <button class="btn btn-sm btn-outline-danger ms-2" type="button" (click)="charger()">Réessayer</button>
+      </div>
+    }
+
+    @if (configuration(); as config) {
+      <form class="card mb-4" #formulaire="ngForm" (ngSubmit)="enregistrer(config)">
+        <fieldset class="card-body" [disabled]="enregistrement()">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <label class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" name="actif" [(ngModel)]="actif">
+              <span class="form-check-label">Activer le sondage</span>
+            </label>
+            @if (config.actif) {
+              <a class="btn btn-sm btn-outline-primary" [routerLink]="['/', id, 'sondage']">Ouvrir le sondage</a>
+            }
+          </div>
+
+          <label class="form-label" for="sondage-titre">Titre du sondage</label>
+          <input class="form-control mb-3" id="sondage-titre" name="titre" maxlength="160" [(ngModel)]="brouillon.titre">
+          <label class="form-label" for="sondage-description">Message d’introduction (facultatif)</label>
+          <textarea class="form-control mb-4" id="sondage-description" name="description" rows="3" maxlength="2000"
+            [(ngModel)]="brouillon.description"></textarea>
+
+          <h2 class="h5">Questions</h2>
+          @if (config.version !== null) {
+            <p class="small text-body-secondary">
+              Si des réponses ont déjà été reçues, modifier le questionnaire ouvre une nouvelle version. Les résultats précédents restent disponibles.
+            </p>
+          }
+          @for (question of brouillon.questions; track $index; let qi = $index) {
+            <fieldset class="border rounded p-3 mb-3">
+              <legend class="float-none w-auto h6 mb-2 px-1">Question {{ qi + 1 }}</legend>
+              <div class="row g-2">
+                <div class="col-md-8">
+                  <label class="form-label" [for]="'libelle-' + qi">Intitulé</label>
+                  <input class="form-control" [id]="'libelle-' + qi" [name]="'libelle-' + qi"
+                    maxlength="300" required [(ngModel)]="question.libelle">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" [for]="'type-' + qi">Type de réponse</label>
+                  <select class="form-select" [id]="'type-' + qi" [name]="'type-' + qi"
+                    [(ngModel)]="question.type">
+                    <option value="CHOIX_UNIQUE">Choix unique</option>
+                    <option value="CHOIX_MULTIPLES">Choix multiples</option>
+                    <option value="REPONSE_LIBRE">Réponse libre</option>
+                  </select>
+                </div>
+              </div>
+
+              @if (question.type !== 'REPONSE_LIBRE') {
+                <div class="mt-3">
+                  @for (choix of question.choix; track $index; let ci = $index) {
+                    <label class="visually-hidden" [for]="'option-' + qi + '-' + ci">Choix {{ ci + 1 }}</label>
+                    <div class="input-group mb-2">
+                      <input class="form-control" [id]="'option-' + qi + '-' + ci" [name]="'option-' + qi + '-' + ci"
+                        maxlength="200" required [(ngModel)]="question.choix[ci]" [placeholder]="'Choix ' + (ci + 1)">
+                      <button class="btn btn-outline-secondary" type="button" [disabled]="question.choix.length <= 2"
+                        [attr.aria-label]="'Retirer le choix ' + (ci + 1)" (click)="question.choix.splice(ci, 1)">
+                        <span class="app-icon" aria-hidden="true">close</span>
+                      </button>
+                    </div>
+                  }
+                  <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="question.choix.length >= 30"
+                    (click)="question.choix.push('')">Ajouter un choix</button>
+                </div>
+              }
+
+              <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
+                <label class="form-check mb-0">
+                  <input class="form-check-input" type="checkbox" [name]="'obligatoire-' + qi" [(ngModel)]="question.obligatoire">
+                  <span class="form-check-label">Réponse obligatoire</span>
+                </label>
+                <button class="btn btn-sm btn-outline-danger" type="button" (click)="brouillon.questions.splice(qi, 1)">
+                  Retirer la question
+                </button>
+              </div>
+            </fieldset>
+          }
+          <button class="btn btn-outline-primary" type="button" [disabled]="brouillon.questions.length >= 50"
+            (click)="ajouterQuestion()">Ajouter une question</button>
+
+          @if (erreur()) {
+            <p class="alert alert-danger mt-3 mb-0" role="alert">{{ erreur() }}</p>
+          }
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-4">
+            <button type="submit" class="btn btn-primary" [disabled]="formulaire.invalid || enregistrement()">
+              {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer le sondage' }}
+            </button>
+            @if (confirmation()) {
+              <span role="status">Sondage enregistré.</span>
+            }
+          </div>
+        </fieldset>
+      </form>
+
+      @if (config.editions.length) {
+        <section class="card">
+          <div class="card-body">
+            <h2 class="h5">Résultats</h2>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm">
+                <label class="form-label" for="sondage-version">Version du sondage</label>
+                <select class="form-select" id="sondage-version" [(ngModel)]="versionResultats" (ngModelChange)="chargerResultats()">
+                  @for (edition of config.editions; track edition.version) {
+                    <option [ngValue]="edition.version">
+                      {{ edition.titre || 'Sondage' }} · {{ edition.creation | date:'dd/MM/yyyy HH:mm' }}
+                      ({{ edition.version === config.version ? 'version actuelle' : 'version ' + edition.version }})
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="col-sm-auto">
+                <button class="btn btn-outline-primary" type="button" [disabled]="chargementResultats()" (click)="chargerResultats()">
+                  {{ resultats() ? 'Actualiser' : 'Afficher les résultats' }}
+                </button>
+              </div>
+            </div>
+            @if (chargementResultats()) {
+              <p class="mt-3 mb-0" role="status">Chargement des résultats…</p>
+            }
+            @if (erreurResultats()) {
+              <p class="alert alert-danger mt-3 mb-0" role="alert">{{ erreurResultats() }}</p>
+            }
+            @if (resultats(); as resultat) {
+              <p class="mt-3" role="status">
+                {{ resultat.participations }} {{ resultat.participations > 1 ? 'participations' : 'participation' }}
+              </p>
+              @if (resultat.participations) {
+                @for (bilan of resultat.questions; track $index) {
+                  <section class="border-top pt-3">
+                    <h3 class="h6 text-break">{{ bilan.question.libelle }}</h3>
+                    @if (bilan.question.type === 'REPONSE_LIBRE') {
+                      @if (bilan.textes.length) {
+                        <ul>
+                          @for (texte of bilan.textes; track $index) {
+                            <li class="text-break" style="white-space: pre-wrap">{{ texte }}</li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="text-body-secondary">Aucune réponse à cette question.</p>
+                      }
+                    } @else {
+                      <ul class="list-group list-group-flush mb-3">
+                        @for (choix of bilan.question.choix; track $index; let ci = $index) {
+                          <li class="list-group-item d-flex justify-content-between align-items-start gap-2 px-0">
+                            <span class="text-break">{{ choix }}</span>
+                            <strong>{{ bilan.nombresParChoix[ci] }}</strong>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </section>
+                }
+              }
+            }
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

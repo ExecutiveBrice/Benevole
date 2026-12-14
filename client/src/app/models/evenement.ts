@@ -17,16 +17,18 @@ export class Evenement {
   afficherMessageAccueil!: boolean;
   messagePlanning!: string;
   afficherMessagePlanning!: boolean;
+  planningMasque?: boolean;
+  messagePlanningMasque?: string | null;
   messageInfo!: string;
   afficherMessageInfo!: boolean;
 
   afficherBenevoles!: boolean;
 
-  validation!: string;
   retour!: string;
-  signature!: string;
   rappel!: string;
   lock!: boolean;
+  kanbanActif?: boolean;
+  sondageActif?: boolean;
   needtel!: boolean;
   basique!: boolean;
   recapitulatifQuotidien: boolean = false;
@@ -44,3 +46,5 @@ export class Evenement {
 
   affiche!: string;
 }
+
+export type ParametresPlanning = Pick<Evenement, 'planningMasque' | 'messagePlanningMasque'>;

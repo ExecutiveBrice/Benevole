@@ -33,10 +33,6 @@ public class Evenement {
 
     private String password;
 
-    private String validation;
-
-    private String signature;
-
     private boolean afficherMessage;
 
     private String message;

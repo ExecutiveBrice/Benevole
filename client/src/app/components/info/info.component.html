@@ -76,6 +76,16 @@
         }
       }
 
+      @if (evenement.kanbanActif) {
+        <div class="col-12 mt-3">
+          <a class="btn btn-primary" [routerLink]="['/', evenement.id, 'kanban']">Ouvrir le Kanban</a>
+        </div>
+      }
+      @if (evenement.sondageActif) {
+        <div class="col-12 mt-3">
+          <a class="btn btn-primary" [routerLink]="['/', evenement.id, 'sondage']">Répondre au sondage</a>
+        </div>
+      }
     </div>
   </div>
 

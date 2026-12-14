@@ -52,7 +52,7 @@ public class RecapitulatifEvenementService {
     @Transactional
     public void envoyer(Integer evenementId, Instant fin) {
         log.info("Envoyer de evenement id {} ", evenementId);
-        Evenement evenement = evenements.findForRecapitulatif(evenementId).orElse(null);
+        Evenement evenement = evenements.findForUpdate(evenementId).orElse(null);
         if (evenement == null || !Boolean.TRUE.equals(evenement.getRecapitulatifQuotidien())) return;
         List<MouvementBenevole> changements = mouvements
                 .findByEvenementIdAndEnvoyeLeIsNullAndSurvenuLeBeforeOrderBySurvenuLeAscIdAsc(evenementId, fin);

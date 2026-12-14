@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { Evenement } from '../models';
+import { Evenement, ParametresPlanning } from '../models';
 import { environment } from '../../environments/environment';
 import { Observable } from 'rxjs';
 
@@ -26,6 +26,10 @@ export class EvenementService {
   }
   update(creneau:Evenement) {
     return this.http.put<Evenement>(this.apiUrl + '/', creneau, {responseType: 'json'});
+  }
+
+  updateParametresPlanning(id: number, parametres: ParametresPlanning) {
+    return this.http.put<void>(`${this.apiUrl}/${id}/planning`, parametres);
   }
 
   delete(creneau:Evenement) {

@@ -6,7 +6,6 @@ import {Router, ActivatedRoute, RouterModule} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {ImageCropperComponent, ImageCroppedEvent} from 'ngx-image-cropper';
 import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {ColorPickerModule} from 'ngx-color-picker';
 import {Editor, NgxEditorModule, Toolbar} from 'ngx-editor';
 import { ToastService } from '../../services';
 import {HttpErrorResponse} from "@angular/common/http";
@@ -22,7 +21,7 @@ import { FontSelectComponent } from '../../components/fontSelect/fontSelect.comp
     ConfigService
   ],
   imports: [FormsModule,
-    ImageCropperComponent, RouterModule, ColorPickerModule, ReactiveFormsModule, FormsModule, NgxEditorModule, FontSelectComponent],
+    ImageCropperComponent, RouterModule, ReactiveFormsModule, NgxEditorModule, FontSelectComponent],
 
   templateUrl: './gestionMajConfig.component.html',
   styleUrls: ['./gestionMajConfig.component.scss']
@@ -36,9 +35,6 @@ export class GestionMajConfigComponent implements OnInit {
   logo!: string;
   affiche!: string;
 
-  editorValidation: Editor = new Editor();
-
-  editorSignature: Editor = new Editor();
   editorMessageAccueil: Editor = new Editor();
   editorMessagePlanning: Editor = new Editor();
   editorMessageInfo: Editor = new Editor();
@@ -104,9 +100,7 @@ export class GestionMajConfigComponent implements OnInit {
     endDate: new FormControl(this.evenement.endDate, [Validators.required]),
     sitepersourl: new FormControl(this.evenement.sitepersourl, [Validators.required, Validators.minLength(2)]),
 
-    validation: new FormControl(this.evenement.validation, [Validators.required, Validators.minLength(2)]),
     retour: new FormControl(this.evenement.retour, [Validators.required, Validators.minLength(2)]),
-    signature: new FormControl(this.evenement.signature, [Validators.required, Validators.minLength(2)]),
     rappel: new FormControl(this.evenement.rappel, [Validators.required, Validators.minLength(2)]),
     afficherMessageAccueil: new FormControl(this.evenement.afficherMessageAccueil, [Validators.required]),
     messageAccueil: new FormControl(this.evenement.messageAccueil, []),
@@ -188,9 +182,7 @@ export class GestionMajConfigComponent implements OnInit {
         this.formulaireEvent.get("endDate")?.setValue(evenement.endDate);
         this.formulaireEvent.get("sitepersourl")?.setValue(evenement.sitepersourl);
 
-        this.formulaireEvent.get("validation")?.setValue(evenement.validation);
         this.formulaireEvent.get("retour")?.setValue(evenement.retour);
-        this.formulaireEvent.get("signature")?.setValue(evenement.signature);
         this.formulaireEvent.get("rappel")?.setValue(evenement.rappel);
         this.formulaireEvent.get("afficherMessageAccueil")?.setValue(evenement.afficherMessageAccueil);
         this.formulaireEvent.get("messageAccueil")?.setValue(evenement.messageAccueil);

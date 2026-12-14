@@ -9,7 +9,9 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:remove-web-push.sql
+      schema-locations:
+        - classpath:remove-web-push.sql
+        - classpath:remove-event-email-settings.sql
   jpa:
     show_sql: false
     generate-ddl: true

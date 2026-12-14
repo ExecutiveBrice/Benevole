@@ -2,6 +2,11 @@
   display: block;
 }
 
+.planning-hidden-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /*
  * La page d'un évènement contient trois panneaux côte à côte à partir de la
  * taille "large" de Bootstrap. Elle peut donc utiliser davantage de place que

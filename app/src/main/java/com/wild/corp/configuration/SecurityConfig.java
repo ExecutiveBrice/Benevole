@@ -41,6 +41,13 @@ public class SecurityConfig {
                         // Gestion des comptes et propriétés sensibles.
                         .requestMatchers("/administrateurs/**", "/config/getProps").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/mot-de-passe/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/kanban/*/configuration").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/kanban/*/session").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/kanban/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/kanban/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/kanban/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/kanban/**").authenticated()
+                        .requestMatchers("/sondages/*/configuration", "/sondages/*/resultats/**").hasRole("ADMIN")
                         // Un bénévole identifié sur la page de l'évènement peut
                         // choisir ou libérer ses propres créneaux sans compte
                         // administrateur.

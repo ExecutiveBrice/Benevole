@@ -8,7 +8,6 @@ public class Params {
     private String using;
     private String header;
     private String managing;
-    private String signature;
     private String title;
     private String url;
 

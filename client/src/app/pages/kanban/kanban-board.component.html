@@ -1,0 +1,284 @@
+<section class="kanban-board page-container" aria-label="Tableau Kanban">
+  @if (erreur()) {
+    <div class="alert alert-danger" role="alert">{{ erreur() }}
+      <button type="button" class="btn btn-sm btn-outline-danger ms-2" [disabled]="occupe()" (click)="charger()">Recharger le tableau</button>
+    </div>
+  }
+  <header class="kanban-header">
+    <a class="btn btn-outline-secondary" [routerLink]="['/', eventId()]">Retour à l'événement</a>
+    @if (peutModifier()) {
+      <button type="button" class="btn btn-primary ms-auto" [disabled]="occupe()" (click)="ouvrirTache()">Ajouter une tâche</button>
+    }
+  </header>
+  @if (tableau(); as board) {
+    <div class="kanban-filters">
+      <label>Rechercher par titre
+        <input type="search" class="form-control" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+      </label>
+      <label>Type de tâche
+        <select class="form-select" [ngModel]="filtreType()" (ngModelChange)="filtreType.set($event)">
+          <option value="">Tous les types</option>
+          @for (type of board.types; track type.id) { <option [value]="type.id">{{ type.nom }}</option> }
+        </select>
+      </label>
+      <label>Personne
+        <select class="form-select" [ngModel]="filtrePersonne()" (ngModelChange)="filtrePersonne.set($event)">
+          <option value="">Toutes les personnes</option>
+          @for (personne of board.personnes; track personne.id) { <option [value]="personne.id">{{ personne.nom }}</option> }
+        </select>
+      </label>
+    </div>
+    <p class="visually-hidden" role="status">{{ message() }}</p>
+    @let glissementTachesDesactive = !peutModifier() || occupe() || filtreActif();
+    <div class="kanban-columns" role="region" aria-label="Colonnes du tableau" tabindex="0"
+      kanbanSortable="colonnes" [dragDisabled]="!peutGerer() || occupe()" (kanbanDrop)="deposerColonne($event)">
+      @for (colonne of board.colonnes; track colonne.id) {
+        <section class="kanban-column" [attr.data-id]="colonne.id" [style.--column-color]="colonne.couleur">
+          <header class="kanban-column-header">
+            @if (peutGerer()) {
+              <span class="column-handle drag-handle" title="Glisser pour déplacer la colonne" aria-hidden="true"></span>
+            }
+            <h2 class="column-title">{{ colonne.nom }}</h2>
+            <span class="column-count">{{ cartes().get(colonne.id)?.length ?? 0 }}<span class="visually-hidden"> tâches</span></span>
+            @if (colonne.finale) {
+              <span class="column-complete" title="Colonne finale"><span class="visually-hidden">Colonne finale</span></span>
+            }
+            @if (peutGerer()) {
+              <button type="button" class="btn btn-sm column-settings" [disabled]="occupe()"
+                title="Configurer la colonne" [attr.aria-label]="'Configurer la colonne ' + colonne.nom"
+                (click)="ouvrirColonne(colonne)"></button>
+            }
+          </header>
+          <div class="kanban-tasks" [attr.data-id]="colonne.id" kanbanSortable="taches"
+            [class.tasks-draggable]="!glissementTachesDesactive"
+            [dragDisabled]="glissementTachesDesactive" (kanbanDrop)="deposerTache($event)">
+            @for (tache of cartes().get(colonne.id); track tache.id) {
+              <article class="kanban-card" [attr.data-id]="tache.id">
+                <button type="button" class="task-title" [disabled]="occupe()" (click)="ouvrirTache(tache)">{{ tache.titre }}</button>
+                @if (nomType(tache.type); as type) {
+                  <div class="task-meta task-labels"><span class="task-type">{{ type }}</span></div>
+                }
+                @if (tache.responsable || tache.echeance) {
+                  <div class="task-meta task-details">
+                    @if (tache.responsable) { <span>{{ nomPersonne(tache.responsable) }}</span> }
+                    @if (tache.echeance) {
+                      <span [class.overdue]="enRetard(tache, colonne)">
+                        Échéance le <time [attr.datetime]="tache.echeance">{{ tache.echeance | date:'dd/MM/yyyy' }}</time>
+                        @if (enRetard(tache, colonne)) { · En retard }
+                      </span>
+                    }
+                  </div>
+                }
+            @if (nombreFichiers(tache) || tache.nombreCommentaires) {
+                  <footer class="task-meta task-attachments">
+                @if (nombreFichiers(tache); as nombre) {
+                  <span>{{ nombre }} {{ nombre === 1 ? 'pièce jointe' : 'pièces jointes' }}</span>
+                    }
+                    @if (tache.nombreCommentaires) {
+                      <span>{{ tache.nombreCommentaires }} {{ tache.nombreCommentaires === 1 ? 'commentaire' : 'commentaires' }}</span>
+                    }
+                  </footer>
+                }
+              </article>
+            } @empty {
+              <p class="kanban-empty">{{ filtreActif() ? 'Aucun résultat' : 'Aucune tâche' }}</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else if (occupe()) {
+    <p role="status">Chargement du Kanban…</p>
+  }
+</section>
+
+<ng-template #selectionFichiers>
+  <label class="d-block mb-2">Ajouter des documents ou des photos (1 Mo par fichier)
+    <input type="file" class="form-control" multiple [disabled]="occupe()" (change)="modifierFichiers($event)">
+  </label>
+  @if (fichiers.length) {
+    <ul class="list-unstyled mb-2">
+      @for (fichier of fichiers; track $index; let index = $index) {
+        <li class="d-flex align-items-center gap-2">
+          <span class="text-break">{{ fichier.name }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="occupe()"
+            [attr.aria-label]="'Retirer ' + fichier.name" (click)="retirerFichierSelectionne(index)">Retirer</button>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
+
+<dialog #taskDialog class="kanban-dialog" aria-labelledby="kanban-task-title" (cancel)="occupe() && $event.preventDefault()">
+  <div class="dialog-body">
+    <div class="d-flex gap-3 justify-content-between align-items-start">
+      <h2 class="h4" id="kanban-task-title">{{ tache?.titre || 'Créer une tâche' }}</h2>
+      <button type="button" class="btn-close" aria-label="Fermer" [disabled]="occupe()" (click)="fermerTache()"></button>
+    </div>
+    @if (erreurDialogue()) {
+      <p class="alert alert-danger" role="alert">{{ erreurDialogue() }}
+        @if (tache) { <button type="button" class="btn btn-sm btn-outline-danger" (click)="rechargerTache()">Recharger la tâche</button> }
+      </p>
+    }
+    @if (edition) {
+      <form class="dialog-form" (ngSubmit)="sauverTache()">
+        <fieldset [disabled]="occupe()">
+          <label>Titre <input autofocus class="form-control" name="titre" [(ngModel)]="brouillon.titre" required maxlength="160"></label>
+          <label>Description <textarea class="form-control" name="description" rows="4" [(ngModel)]="brouillon.description" maxlength="8000"></textarea></label>
+          <div class="form-grid">
+            @if (tableau()?.types?.length) {
+              <label>Type de tâche
+                <select class="form-select" name="type" [(ngModel)]="brouillon.type">
+                  <option [ngValue]="null">Sans type</option>
+                  @for (type of tableau()?.types; track type.id) { <option [ngValue]="type.id">{{ type.nom }}</option> }
+                </select>
+              </label>
+            }
+            <label>Responsable
+              <select class="form-select" name="responsable" [(ngModel)]="brouillon.responsable">
+                <option [ngValue]="null">Sans responsable</option>
+                @for (personne of tableau()?.assignables; track personne.id) { <option [ngValue]="personne.id">{{ personne.nom }}</option> }
+                @if (tache && responsableHistorique(tache.responsable)) {
+                  <option [ngValue]="tache!.responsable">{{ nomPersonne(tache!.responsable) }}</option>
+                }
+              </select>
+            </label>
+            <label>Échéance <input class="form-control" type="date" name="echeance" [(ngModel)]="brouillon.echeance"></label>
+          </div>
+          <ng-container [ngTemplateOutlet]="selectionFichiers"></ng-container>
+          @if (tache; as carte) {
+            <div class="photo-grid">
+              @for (photo of carte.photos; track photo; let index = $index) {
+                <label>
+                  <img [src]="photoUrl(carte.id, photo)" [alt]="'Photo ' + (index + 1)" loading="lazy">
+                  <input type="checkbox" class="form-check-input" [checked]="aRetirer.has(photo)"
+                    (change)="marquerRetrait(aRetirer, photo, $event)"> Retirer
+                </label>
+              }
+            </div>
+            @for (fichier of carte.piecesJointes; track fichier.id) {
+              <label class="d-block text-break">
+                <input type="checkbox" class="form-check-input" [checked]="piecesJointesARetirer.has(fichier.id)"
+                  (change)="marquerRetrait(piecesJointesARetirer, fichier.id, $event)">
+                Retirer {{ fichier.nom }}
+              </label>
+            }
+          }
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ tache ? 'Enregistrer' : 'Créer la tâche' }}</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="tache ? rechargerTache() : fermerTache()">Annuler</button>
+          </div>
+        </fieldset>
+      </form>
+    } @else if (tache; as carte) {
+      <div class="task-meta">
+        @if (nomType(carte.type); as type) { <span class="badge text-bg-secondary">{{ type }}</span> }
+        <span>{{ nomPersonne(carte.responsable) }}</span>
+        @if (carte.echeance) { <span>Échéance le {{ carte.echeance | date:'dd/MM/yyyy' }}</span> }
+      </div>
+      @if (carte.description) { <p class="board-description">{{ carte.description }}</p> }
+      @if (peutModifier()) {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-primary" [disabled]="occupe()" (click)="editerTache()">Modifier</button>
+          <button type="button" class="btn btn-outline-danger" [disabled]="occupe()" (click)="supprimerTache(carte)">Supprimer</button>
+        </div>
+        <form class="form-grid task-move" (ngSubmit)="deplacer(carte, destination, position, true)">
+          <label>Colonne de destination
+            <select class="form-select" name="destination" [(ngModel)]="destination" (ngModelChange)="choisirDestination()">
+              @for (colonne of tableau()?.colonnes; track colonne.id) { <option [value]="colonne.id">{{ colonne.nom }}</option> }
+            </select>
+          </label>
+          <label>Position
+            <select class="form-select" name="position" [(ngModel)]="position">
+              @for (place of positions(); track place) { <option [ngValue]="place">{{ place + 1 }}</option> }
+            </select>
+          </label>
+          <button type="submit" class="btn btn-outline-secondary" [disabled]="occupe()">Déplacer</button>
+        </form>
+      }
+      <section class="dialog-section">
+        <h3 class="h6">Pièces jointes</h3>
+        @if (nombreFichiers(carte)) {
+          <div class="photo-grid">
+            @for (photo of carte.photos; track photo; let index = $index) {
+              <a [href]="photoUrl(carte.id, photo)" target="_blank" rel="noopener">
+                <img [src]="photoUrl(carte.id, photo)" [alt]="'Photo ' + (index + 1)" loading="lazy">
+              </a>
+            }
+            @for (fichier of carte.piecesJointes; track fichier.id) {
+              <a class="file-link" [href]="pieceJointeUrl(carte.id, fichier.id)" download
+                 [title]="fichier.nom" [attr.aria-label]="'Télécharger ' + fichier.nom">
+                @if (fichier.type) {
+                  <img [src]="pieceJointeUrl(carte.id, fichier.id, true)" alt="" loading="lazy">
+                }
+                <span class="file-icon" aria-hidden="true">{{ extensionFichier(fichier.nom) }}</span>
+              </a>
+            }
+          </div>
+        }
+        @if (peutModifier()) {
+          <form (ngSubmit)="publierFichiers(carte)">
+            <ng-container [ngTemplateOutlet]="selectionFichiers"></ng-container>
+            <button class="btn btn-outline-primary btn-sm" type="submit" [disabled]="occupe() || !fichiers.length">Ajouter les fichiers</button>
+          </form>
+        }
+      </section>
+      <section class="dialog-section">
+        <h3 class="h6">Commentaires</h3>
+        @if (lectureCommentaires()) { <p role="status">Chargement des commentaires…</p> }
+        @if (erreurCommentaires()) {
+          <p role="alert">{{ erreurCommentaires() }}
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="chargerCommentaires(carte.id)">Recharger</button>
+          </p>
+        }
+        @for (avis of commentaires(); track avis.id) {
+          <article class="kanban-comment">
+            <p class="mb-1"><strong>{{ avis.auteur }}</strong> · <time [attr.datetime]="avis.date">{{ avis.date | date:'dd/MM/yyyy à HH:mm' }}</time></p>
+            <div [innerHTML]="commentaireHtml(avis.texte)"></div>
+          </article>
+        }
+        @if (peutModifier()) {
+          <form (ngSubmit)="publierCommentaire(carte)">
+            <label for="kanban-commentaire">Ajouter un commentaire</label>
+            <div class="d-flex flex-wrap gap-1 my-1" role="group" aria-label="Mise en forme">
+              <button class="btn btn-outline-secondary btn-sm fw-bold" type="button" (click)="formater(champCommentaire, 'gras')">Gras</button>
+              <button class="btn btn-outline-secondary btn-sm fst-italic" type="button" (click)="formater(champCommentaire, 'italique')">Italique</button>
+              <button class="btn btn-outline-secondary btn-sm" type="button" (click)="formater(champCommentaire, 'liste')">Liste</button>
+              <button class="btn btn-outline-secondary btn-sm" type="button" (click)="formater(champCommentaire, 'ordre')">Liste numérotée</button>
+            </div>
+            <textarea #champCommentaire id="kanban-commentaire" class="form-control mb-2" rows="3" name="commentaire"
+              [(ngModel)]="commentaire" maxlength="3000" required [disabled]="occupe()"></textarea>
+            <button class="btn btn-primary btn-sm" type="submit" [disabled]="occupe() || !commentaire.trim()">Publier le commentaire</button>
+          </form>
+        }
+      </section>
+    }
+  </div>
+</dialog>
+
+<dialog #columnDialog class="kanban-dialog small-dialog" aria-labelledby="kanban-column-title" (cancel)="occupe() && $event.preventDefault()">
+  <div class="dialog-body">
+    <div class="d-flex justify-content-between gap-3">
+      <h2 class="h4" id="kanban-column-title">Configurer la colonne</h2>
+      <button type="button" class="btn-close" aria-label="Fermer" [disabled]="occupe()" (click)="columnDialog.close()"></button>
+    </div>
+    @if (erreurDialogue()) { <p class="alert alert-danger" role="alert">{{ erreurDialogue() }}</p> }
+    <form class="dialog-form" (ngSubmit)="sauverColonne()">
+      <fieldset [disabled]="occupe()">
+        <label>Nom <input autofocus class="form-control" name="nom" [(ngModel)]="colonne.nom" required maxlength="100"></label>
+        <label>Couleur <input class="form-control form-control-color" type="color" name="couleur" [(ngModel)]="colonne.couleur"></label>
+        <label><input class="form-check-input" type="checkbox" name="finale" [(ngModel)]="colonne.finale"> Les tâches de cette colonne sont terminées</label>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="indexColonne() <= 0"
+            (click)="ordonnerColonne(colonne.id, indexColonne() - 1, true)">Déplacer à gauche</button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="indexColonne() >= (tableau()?.colonnes?.length ?? 0) - 1"
+            (click)="ordonnerColonne(colonne.id, indexColonne() + 1, true)">Déplacer à droite</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="submit">Enregistrer</button>
+          <button class="btn btn-outline-danger" type="button" (click)="supprimerColonne()">Supprimer</button>
+        </div>
+      </fieldset>
+    </form>
+  </div>
+</dialog>

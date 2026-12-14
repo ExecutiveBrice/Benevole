@@ -18,6 +18,8 @@ public interface BenevoleRepository extends JpaRepository<Benevole, Integer> {
 
     Benevole findByEmailAndEvenementId(String email, Integer evenementId);
 
+    Benevole findFirstByEmailIgnoreCaseAndEvenementIdOrderByIdAsc(String email, Integer evenementId);
+
     List<Benevole> findByEvenementId(Integer evenementId);
 
     List<Benevole> findAll();
