@@ -102,8 +102,6 @@ Ouvrez [l’application locale](http://localhost:4200/). Pour un premier essai s
 
 Le [fichier Docker Compose](docker-compose.yml) déploie le client via Nginx, l’API Spring Boot et PostgreSQL. Il suppose un Traefik déjà configuré sur le réseau Docker externe `traefik_web`, avec l’entrée HTTPS `websecure` et le résolveur TLS `myresolver`. Le client est servi sous `/benevoles/` et l’API sous `/benevoles/api/`.
 
-Le build de production du client échoue actuellement avec `npm run build`. La taille initiale mesurée de 1,25 Mo dépasse le budget Angular de 800 ko. Le déploiement ci-dessous nécessite un build de production réussi. Pour essayer l’application localement, utilisez `npm start`.
-
 1. Créez un `.env` à la racine avec `DNS_NAME`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `APP_JWT_SECRET` et les paramètres du premier compte. Si vous utilisez Brevo, ajoutez `BREVO_APIKEY_PRIVATE` et, si nécessaire, `BREVO_SENDER_EMAIL`. Gardez ce fichier hors du dépôt.
 2. Préparez le dossier hôte des images et donnez au conteneur les droits d’écriture nécessaires. Le montage Compose actuel relie `/home/ubuntu/benevole/img/` sur l’hôte à `/home/ubuntu/benevole/` dans le conteneur. Pour utiliser ce chemin côté application, ajoutez `SPRING_APPLICATION_JSON='{"image-storage-dir":"/home/ubuntu/benevole"}'` dans le `.env`.
 3. Sur un serveur public, retirez la publication du port `8106` de `db_benevole` et son routage Traefik TCP si la base doit rester accessible uniquement à l’API. Sauvegardez le volume PostgreSQL et le répertoire des images.

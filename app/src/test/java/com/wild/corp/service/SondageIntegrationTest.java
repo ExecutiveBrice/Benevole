@@ -56,14 +56,20 @@ class SondageIntegrationTest {
             assertEquals(403, appeler(client, json, url + "/configuration", "GET", adminAutre, null).statusCode());
             assertEquals(400, appeler(client, json, url + "/configuration", "PUT", admin, Map.of()).statusCode());
 
-            var questionnaire = new Questionnaire("Votre avis", "", List.of(
+            var questionnaire = new Questionnaire(List.of(
                     new Question("Reviendrez-vous ?", CHOIX_UNIQUE, true, List.of("Oui", "Non")),
                     new Question("Quelles animations ?", CHOIX_MULTIPLES, true, List.of("Musique", "Dessin", "Jeux")),
                     new Question("Une suggestion ?", REPONSE_LIBRE, false, List.of())));
+            var enregistrement = appeler(client, json, url + "/configuration", "PUT", admin,
+                    new Reglages(null, false, false, questionnaire));
+            assertEquals(200, enregistrement.statusCode(), enregistrement.body());
+            int version = json.readValue(enregistrement.body(), Configuration.class).version();
+            assertFalse(evenements.findById(source.getId()).orElseThrow().isSondageActif());
+
             var publication = appeler(client, json, url + "/configuration", "PUT", admin,
-                    new Reglages(null, false, true, questionnaire));
+                    new Reglages(version, false, true, questionnaire));
             assertEquals(200, publication.statusCode(), publication.body());
-            int version = json.readValue(publication.body(), Configuration.class).version();
+            assertEquals(version, json.readValue(publication.body(), Configuration.class).version());
             assertTrue(evenements.findById(source.getId()).orElseThrow().isSondageActif());
             assertFalse(evenements.findById(autre.getId()).orElseThrow().isSondageActif());
             assertEquals(200, appeler(client, json, url, "GET", null, null).statusCode());
@@ -100,7 +106,7 @@ class SondageIntegrationTest {
                     new Reglages(version, true, false, questionnaire)).statusCode());
             assertEquals(404, appeler(client, json, reponse, "PUT", null,
                     new SaisieReponses(benevole.getEmail(), version, valide)).statusCode());
-            var nouveau = new Questionnaire("Nouveau sondage", "", List.of(questionnaire.questions().getFirst()));
+            var nouveau = new Questionnaire(List.of(questionnaire.questions().getFirst()));
             var modification = appeler(client, json, url + "/configuration", "PUT", admin,
                     new Reglages(version, false, true, nouveau));
             assertEquals(200, modification.statusCode(), modification.body());

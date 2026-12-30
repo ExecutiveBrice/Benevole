@@ -1,46 +1,47 @@
 <div class="page-container mb-4">
   <div class="mx-auto" style="max-width: 54rem">
+    @let config = configuration();
     <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
       <h1 class="h3 mb-0">Paramétrage du sondage</h1>
-      <a class="btn btn-outline-secondary" routerLink="..">Retour à la gestion</a>
+      <div class="d-flex flex-wrap gap-2">
+        @if (config) {
+          <button type="button" class="btn btn-primary" [disabled]="enregistrement() || config.actif"
+            (click)="changerActivation(config, true)">Activer le sondage</button>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="enregistrement() || !config.actif"
+            (click)="changerActivation(config, false)">Désactiver le sondage</button>
+        }
+        <a class="btn btn-outline-secondary" routerLink="..">Retour à la gestion</a>
+      </div>
     </header>
 
     @if (chargement()) {
       <p role="status">Chargement du paramétrage…</p>
     }
-    @if (erreur() && !configuration()) {
+    @if (erreur()) {
       <div class="alert alert-danger" role="alert">
         {{ erreur() }}
-        <button class="btn btn-sm btn-outline-danger ms-2" type="button" (click)="charger()">Réessayer</button>
+        @if (!config) {
+          <button class="btn btn-sm btn-outline-danger ms-2" type="button" (click)="charger()">Réessayer</button>
+        }
       </div>
     }
 
-    @if (configuration(); as config) {
+    @if (config) {
       <form class="card mb-4" #formulaire="ngForm" (ngSubmit)="enregistrer(config)">
         <fieldset class="card-body" [disabled]="enregistrement()">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <label class="form-check form-switch mb-0">
-              <input class="form-check-input" type="checkbox" name="actif" [(ngModel)]="actif">
-              <span class="form-check-label">Activer le sondage</span>
-            </label>
+            <h2 class="h5 mb-0">Questions</h2>
             @if (config.actif) {
               <a class="btn btn-sm btn-outline-primary" [routerLink]="['/', id, 'sondage']">Ouvrir le sondage</a>
             }
           </div>
 
-          <label class="form-label" for="sondage-titre">Titre du sondage</label>
-          <input class="form-control mb-3" id="sondage-titre" name="titre" maxlength="160" [(ngModel)]="brouillon.titre">
-          <label class="form-label" for="sondage-description">Message d’introduction (facultatif)</label>
-          <textarea class="form-control mb-4" id="sondage-description" name="description" rows="3" maxlength="2000"
-            [(ngModel)]="brouillon.description"></textarea>
-
-          <h2 class="h5">Questions</h2>
           @if (config.version !== null) {
             <p class="small text-body-secondary">
               Si des réponses ont déjà été reçues, modifier le questionnaire ouvre une nouvelle version. Les résultats précédents restent disponibles.
             </p>
           }
-          @for (question of brouillon.questions; track $index; let qi = $index) {
+          @for (question of questions; track $index; let qi = $index) {
             <fieldset class="border rounded p-3 mb-3">
               <legend class="float-none w-auto h6 mb-2 px-1">Question {{ qi + 1 }}</legend>
               <div class="row g-2">
@@ -83,18 +84,15 @@
                   <input class="form-check-input" type="checkbox" [name]="'obligatoire-' + qi" [(ngModel)]="question.obligatoire">
                   <span class="form-check-label">Réponse obligatoire</span>
                 </label>
-                <button class="btn btn-sm btn-outline-danger" type="button" (click)="brouillon.questions.splice(qi, 1)">
+                <button class="btn btn-sm btn-outline-danger" type="button" (click)="questions.splice(qi, 1)">
                   Retirer la question
                 </button>
               </div>
             </fieldset>
           }
-          <button class="btn btn-outline-primary" type="button" [disabled]="brouillon.questions.length >= 50"
+          <button class="btn btn-outline-primary" type="button" [disabled]="questions.length >= 50"
             (click)="ajouterQuestion()">Ajouter une question</button>
 
-          @if (erreur()) {
-            <p class="alert alert-danger mt-3 mb-0" role="alert">{{ erreur() }}</p>
-          }
           <div class="d-flex flex-wrap gap-2 align-items-center mt-4">
             <button type="submit" class="btn btn-primary" [disabled]="formulaire.invalid || enregistrement()">
               {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer le sondage' }}
@@ -116,7 +114,7 @@
                 <select class="form-select" id="sondage-version" [(ngModel)]="versionResultats" (ngModelChange)="chargerResultats()">
                   @for (edition of config.editions; track edition.version) {
                     <option [ngValue]="edition.version">
-                      {{ edition.titre || 'Sondage' }} · {{ edition.creation | date:'dd/MM/yyyy HH:mm' }}
+                      {{ edition.creation | date:'dd/MM/yyyy HH:mm' }}
                       ({{ edition.version === config.version ? 'version actuelle' : 'version ' + edition.version }})
                     </option>
                   }

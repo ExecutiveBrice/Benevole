@@ -3,9 +3,6 @@ import { accesGlobal } from './guards/acces-global.guard';
 import { Routes } from '@angular/router';
 import { AccueilComponent } from './pages/accueil/accueil.component';
 import { redirectToLastEvent } from './guards/dernier-evenement.guard';
-import { PasswordResetComponent } from './pages/passwordReset/passwordReset.component';
-import { AideComponent } from './pages/aide/aide.component';
-import { EvenementComponent } from './pages/evenement/evenement.component';
 
 export const routes: Routes = [
 
@@ -20,11 +17,11 @@ export const routes: Routes = [
   { path: ':id/gestion/stands', loadComponent: () => import('./pages/gestionStands/gestionStands.component').then(m => m.GestionStandsComponent), canActivate: [accesEvenement]},
   { path: ':id/gestion/benevoles', loadComponent: () => import('./pages/gestionBenevoles/gestionBenevoles.component').then(m => m.GestionBenevolesComponent), canActivate: [accesEvenement]},
   { path: 'evenements/management', loadComponent: () => import('./pages/gestionEvenements/gestionEvenements.component').then(m => m.GestionEvenementsComponent), canActivate: [accesGlobal]},
-  { path: 'aide', component: AideComponent},
-  { path: 'mot-de-passe', component: PasswordResetComponent},
+  { path: 'aide', loadComponent: () => import('./pages/aide/aide.component').then(m => m.AideComponent)},
+  { path: 'mot-de-passe', loadComponent: () => import('./pages/passwordReset/passwordReset.component').then(m => m.PasswordResetComponent)},
   { path: ':id/kanban', loadComponent: () => import('./pages/kanban/kanban-page.component').then(m => m.KanbanPageComponent)},
   { path: ':id/sondage', loadComponent: () => import('./pages/sondage/sondage-page.component').then(m => m.SondagePageComponent)},
-  { path: ':id', component: EvenementComponent},
+  { path: ':id', loadComponent: () => import('./pages/evenement/evenement.component').then(m => m.EvenementComponent)},
   { path: '', component: AccueilComponent, canActivate: [redirectToLastEvent]},
   { path: '**', redirectTo: ''}
 ];

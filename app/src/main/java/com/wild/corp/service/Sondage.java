@@ -20,14 +20,13 @@ public final class Sondage {
     public record Question(@NotBlank @Size(max = 300) String libelle, @NotNull TypeQuestion type,
                            boolean obligatoire, @NotNull @Size(max = 30) List<@NotBlank @Size(max = 200) String> choix) {}
 
-    public record Questionnaire(@NotNull @Size(max = 160) String titre, @NotNull @Size(max = 2000) String description,
-                                @NotNull @Size(max = 50) List<@NotNull @Valid Question> questions) {}
+    public record Questionnaire(@NotNull @Size(max = 50) List<@NotNull @Valid Question> questions) {}
 
     public record Reglages(@Positive Integer version, boolean actifInitial, boolean actif,
                            @NotNull @Valid Questionnaire questionnaire) {}
 
     public record Vue(int version, Questionnaire questionnaire, Participation participation) {}
-    public record Edition(int version, String titre, Instant creation) {}
+    public record Edition(int version, Instant creation) {}
     public record Configuration(Integer version, boolean actif, Questionnaire questionnaire, List<Edition> editions) {}
     public record Identification(@NotBlank @Email @Size(max = 255) String email) {}
 

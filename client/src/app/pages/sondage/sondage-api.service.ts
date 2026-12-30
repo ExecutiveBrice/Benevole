@@ -12,14 +12,11 @@ export interface Question {
 }
 
 export interface Questionnaire {
-  titre: string;
-  description: string;
   questions: Question[];
 }
 
 export interface Edition {
   version: number;
-  titre: string;
   creation: string;
 }
 

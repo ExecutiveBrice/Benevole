@@ -30,7 +30,7 @@ import static com.wild.corp.service.Sondage.TypeQuestion.REPONSE_LIBRE;
 @Service
 @Transactional
 public class SondageService {
-    private static final Questionnaire VIDE = new Questionnaire("", "", List.of());
+    private static final Questionnaire VIDE = new Questionnaire(List.of());
     private static final TypeReference<List<Reponse>> REPONSES = new TypeReference<>() {};
 
     private final EvenementRepository evenements;
@@ -81,8 +81,8 @@ public class SondageService {
         }
 
         Questionnaire questionnaire = normaliser(saisie.questionnaire());
-        if (saisie.actif() && (questionnaire.titre().isEmpty() || questionnaire.questions().isEmpty())) {
-            throw invalide("Pour activer le sondage, ajoutez un titre et au moins une question.");
+        if (saisie.actif() && questionnaire.questions().isEmpty()) {
+            throw invalide("Enregistrez au moins une question pour que le sondage puisse être actif.");
         }
 
         if (!questionnaire.equals(questionnaire(courante))) {
@@ -156,7 +156,7 @@ public class SondageService {
 
     private Configuration configuration(int id, boolean actif, SondageVersion courante) {
         List<Edition> editions = versions.findByEvenementIdOrderByIdDesc(id).stream()
-                .map(version -> new Edition(version.getId(), questionnaire(version).titre(), version.getCreation()))
+                .map(version -> new Edition(version.getId(), version.getCreation()))
                 .toList();
         return new Configuration(courante == null ? null : courante.getId(), actif, questionnaire(courante), editions);
     }
@@ -198,7 +198,7 @@ public class SondageService {
             }
             questions.add(new Question(question.libelle().strip(), question.type(), question.obligatoire(), choix));
         }
-        return new Questionnaire(questionnaire.titre().strip(), questionnaire.description().strip(), questions);
+        return new Questionnaire(questions);
     }
 
     private static Reponse validerReponse(Question question, Reponse reponse, int numero) {
