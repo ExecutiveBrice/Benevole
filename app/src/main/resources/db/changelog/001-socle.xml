@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+                   logicalFilePath="db/changelog/001-socle.sql">
+    <changeSet id="001-socle" author="benevole">
+        <validCheckSum>9:7aedff15f40c25d90c532a02a08586ce</validCheckSum>
+        <comment>Initialise le socle et reprend les tables et séquences déjà créées par Hibernate.</comment>
+        <createTable tableName="evenement" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="evenement_pkey" nullable="false"/>
+            </column>
+            <column name="contact" type="varchar(255)"/>
+            <column name="contact_tel" type="varchar(255)"/>
+            <column name="contact_email" type="varchar(255)"/>
+            <column name="event_name" type="varchar(255)"/>
+            <column name="date_evenement" type="date"/>
+            <column name="adresse" type="${type.texte}"/>
+            <column name="indications_debut" type="${type.texte}"/>
+            <column name="indications_fin" type="${type.texte}"/>
+            <column name="start_date" type="timestamp(6)"/>
+            <column name="end_date" type="timestamp(6)"/>
+            <column name="sitepersourl" type="varchar(255)"/>
+            <column name="afficher_message_accueil" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message_accueil" type="${type.texte}"/>
+            <column name="afficher_message_planning" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message_planning" type="${type.texte}"/>
+            <column name="afficher_message_info" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message_info" type="${type.texte}"/>
+            <column name="afficher_benevoles" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="basique" type="boolean"/>
+            <column name="needtel" type="boolean"/>
+            <column name="recapitulatif_quotidien" type="boolean"/>
+            <column name="lock" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="couleur_fond" type="varchar(255)"/>
+            <column name="couleur_bandeau" type="varchar(255)"/>
+            <column name="couleur_text" type="varchar(255)"/>
+            <column name="couleur_titre" type="varchar(255)"/>
+            <column name="couleur_texte_titre" type="varchar(255)"/>
+            <column name="couleur_card" type="varchar(255)"/>
+            <column name="couleur_bloc" type="varchar(255)"/>
+            <column name="title_font" type="varchar(255)"/>
+            <column name="page_title_font" type="varchar(255)"/>
+            <column name="body_font" type="varchar(255)"/>
+        </createTable>
+        <createTable tableName="demande_creation_evenement" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="demande_creation_evenement_pkey" nullable="false"/>
+            </column>
+            <column name="event_name" type="varchar(255)"/>
+            <column name="contact" type="varchar(255)"/>
+            <column name="contact_email" type="varchar(255)"/>
+            <column name="contact_tel" type="varchar(255)"/>
+            <column name="end_date" type="timestamp(6)"/>
+            <column name="sitepersourl" type="varchar(255)"/>
+            <column name="date_demande" type="timestamp(6)"/>
+        </createTable>
+        <createTable tableName="benevole" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="benevole_pkey" nullable="false"/>
+            </column>
+            <column name="prenom" type="varchar(255)"/>
+            <column name="nom" type="varchar(255)"/>
+            <column name="telephone" type="varchar(255)"/>
+            <column name="email" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="evenement_id" type="integer">
+                <constraints foreignKeyName="benevole_evenement_id_fkey" references="evenement(id)"/>
+            </column>
+        </createTable>
+        <createTable tableName="creneau" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="creneau_pkey" nullable="false"/>
+            </column>
+            <column name="plage" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ordre" type="integer"/>
+            <column name="evenement_id" type="integer">
+                <constraints foreignKeyName="creneau_evenement_id_fkey" references="evenement(id)"/>
+            </column>
+        </createTable>
+        <createTable tableName="stand" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="stand_pkey" nullable="false"/>
+            </column>
+            <column name="nom" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ordre" type="integer"/>
+            <column name="type" type="integer"/>
+            <column name="soustitre" type="varchar(255)"/>
+            <column name="evenement_id" type="integer">
+                <constraints foreignKeyName="stand_evenement_id_fkey" references="evenement(id)"/>
+            </column>
+        </createTable>
+        <createTable tableName="croisement" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="croisement_pkey" nullable="false"/>
+            </column>
+            <column name="limite" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="besoin" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="stand_id" type="integer">
+                <constraints foreignKeyName="croisement_stand_id_fkey" references="stand(id)"/>
+            </column>
+            <column name="creneau_id" type="integer">
+                <constraints foreignKeyName="croisement_creneau_id_fkey" references="creneau(id)"/>
+            </column>
+        </createTable>
+        <createTable tableName="benevole_croisements" ifNotExists="true">
+            <column name="benevoles_id" type="integer">
+                <constraints nullable="false" foreignKeyName="benevole_croisements_benevoles_id_fkey" references="benevole(id)"/>
+            </column>
+            <column name="croisements_id" type="integer">
+                <constraints nullable="false" foreignKeyName="benevole_croisements_croisements_id_fkey" references="croisement(id)"/>
+            </column>
+        </createTable>
+        <!-- La contrainte CHECK est définie avec la table. -->
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS mouvement_benevole (
+                id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+                evenement_id INTEGER NOT NULL REFERENCES evenement (id),
+                survenu_le TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+                envoye_le TIMESTAMP(6) WITH TIME ZONE,
+                type VARCHAR(255) NOT NULL CHECK (type IN ('CREATION', 'INSCRIPTION', 'DESINSCRIPTION', 'SUPPRESSION')),
+                benevole_id INTEGER,
+                prenom VARCHAR(255),
+                nom VARCHAR(255),
+                email VARCHAR(255),
+                telephone VARCHAR(255),
+                stand VARCHAR(255),
+                creneau VARCHAR(255)
+            );
+        ]]></sql>
+        <createIndex tableName="mouvement_benevole" indexName="idx_mouvement_recap">
+            <column name="evenement_id"/>
+            <column name="envoye_le"/>
+            <column name="survenu_le"/>
+        </createIndex>
+        <createTable tableName="administrateur" ifNotExists="true">
+            <column name="id" type="integer" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="administrateur_pkey" nullable="false"/>
+            </column>
+            <column name="username" type="varchar(100)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uk_administrateur_username"/>
+            </column>
+            <column name="password_hash" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="superadmin" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="administrateur_evenement" ifNotExists="true">
+            <column name="administrateur_id" type="integer">
+                <constraints nullable="false" foreignKeyName="administrateur_evenement_administrateur_id_fkey" references="administrateur(id)" primaryKey="true" primaryKeyName="administrateur_evenement_pkey"/>
+            </column>
+            <column name="evenement_id" type="integer">
+                <constraints nullable="false" foreignKeyName="administrateur_evenement_evenement_id_fkey" references="evenement(id)" primaryKey="true" primaryKeyName="administrateur_evenement_pkey"/>
+            </column>
+        </createTable>
+        <createTable tableName="password_reset_token" ifNotExists="true">
+            <column name="id" type="bigint" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="password_reset_token_pkey" nullable="false"/>
+            </column>
+            <column name="token_hash" type="varchar(64)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="password_reset_token_token_hash_key"/>
+            </column>
+            <column name="expires_at" type="timestamp(6) with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="used_at" type="timestamp(6) with time zone"/>
+            <column name="administrateur_id" type="integer">
+                <constraints nullable="false" foreignKeyName="password_reset_token_administrateur_id_fkey" references="administrateur(id)"/>
+            </column>
+        </createTable>
+        <modifySql>
+            <replace replace="CREATE INDEX " with="CREATE INDEX IF NOT EXISTS "/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="001-parametres-planning" author="benevole">
+        <validCheckSum>9:c839404a1e752542687312b930d168ef</validCheckSum>
+        <addColumn tableName="evenement">
+            <column name="planning_masque" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <addColumn tableName="evenement">
+            <column name="message_planning_masque" type="${type.texte}"/>
+        </addColumn>
+        <modifySql>
+            <regExpReplace replace=" ADD (COLUMN )?" with=" ADD COLUMN IF NOT EXISTS "/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="001-message-accueil" author="benevole" dbms="postgresql">
+        <validCheckSum>9:bd3fd68fed09caef51899df052224cf2</validCheckSum>
+        <comment>Aligne le type historique VARCHAR(255) sur le champ texte de l’application.</comment>
+        <modifyDataType tableName="evenement" columnName="message_accueil" newDataType="text"/>
+    </changeSet>
+</databaseChangeLog>

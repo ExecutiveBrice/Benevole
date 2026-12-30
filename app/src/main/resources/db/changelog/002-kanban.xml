@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+                   logicalFilePath="db/changelog/002-kanban.sql">
+    <changeSet id="002-kanban" author="benevole">
+        <validCheckSum>9:a62e6b6e9371859dcb977c268355c20d</validCheckSum>
+        <addColumn tableName="evenement">
+            <column name="kanban_actif" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <createTable tableName="kanban_tableau" ifNotExists="true">
+            <column name="evenement_id" type="integer">
+                <constraints primaryKey="true" primaryKeyName="kanban_tableau_pkey" nullable="false" foreignKeyName="kanban_tableau_evenement_id_fkey" references="evenement(id)" deleteCascade="true"/>
+            </column>
+            <column name="contenu" type="${type.texte}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revision" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="kanban_commentaire" ifNotExists="true">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="kanban_commentaire_pkey" nullable="false"/>
+            </column>
+            <column name="tableau_id" type="integer">
+                <constraints nullable="false" foreignKeyName="kanban_commentaire_tableau_id_fkey" references="kanban_tableau(evenement_id)" deleteCascade="true"/>
+            </column>
+            <column name="tache" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="auteur" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="texte" type="varchar(3000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="publie_le" type="timestamp(6) with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="kanban_commentaire" indexName="idx_kanban_commentaire_tache">
+            <column name="tableau_id"/>
+            <column name="tache"/>
+            <column name="publie_le"/>
+        </createIndex>
+        <createTable tableName="kanban_photo" ifNotExists="true">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="kanban_photo_pkey" nullable="false"/>
+            </column>
+            <column name="tableau_id" type="integer">
+                <constraints nullable="false" foreignKeyName="kanban_photo_tableau_id_fkey" references="kanban_tableau(evenement_id)" deleteCascade="true"/>
+            </column>
+            <column name="tache" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="image" type="bytea">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="kanban_photo" indexName="idx_kanban_photo_tache">
+            <column name="tableau_id"/>
+            <column name="tache"/>
+        </createIndex>
+        <modifySql>
+            <replace replace="CREATE INDEX " with="CREATE INDEX IF NOT EXISTS "/>
+            <regExpReplace replace=" ADD (COLUMN )?" with=" ADD COLUMN IF NOT EXISTS "/>
+        </modifySql>
+    </changeSet>
+</databaseChangeLog>

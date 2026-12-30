@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <property name="type.texte" value="varchar" dbms="h2"/>
+    <property name="type.texte" value="text" dbms="postgresql"/>
+
+    <!-- Les fichiers inclus conservent les chemins logiques de la version SQL. -->
+    <include file="001-socle.xml" relativeToChangelogFile="true"/>
+    <include file="002-kanban.xml" relativeToChangelogFile="true"/>
+    <include file="003-sondage.xml" relativeToChangelogFile="true"/>
+    <include file="004-quota-email.xml" relativeToChangelogFile="true"/>
+    <include file="005-nettoyage.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

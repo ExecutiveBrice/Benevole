@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+                   logicalFilePath="db/changelog/004-quota-email.sql">
+    <changeSet id="004-quota-email" author="benevole">
+        <validCheckSum>9:1a61542062026f1fdca36c3ec1963aca</validCheckSum>
+        <!-- Les contraintes CHECK sont définies avec la table. -->
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS email_quota (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                maximum INTEGER CHECK (maximum >= 0),
+                utilises BIGINT NOT NULL DEFAULT 0 CHECK (utilises >= 0)
+            );
+        ]]></sql>
+        <addColumn tableName="email_quota">
+            <column name="jour" type="date" defaultValueComputed="CAST(CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Paris' AS DATE)">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>INSERT INTO email_quota (id) VALUES (1) ON CONFLICT DO NOTHING</sql>
+        <modifySql>
+            <regExpReplace replace=" ADD (COLUMN )?" with=" ADD COLUMN IF NOT EXISTS "/>
+        </modifySql>
+    </changeSet>
+</databaseChangeLog>

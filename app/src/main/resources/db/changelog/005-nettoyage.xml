@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+                   logicalFilePath="db/changelog/005-nettoyage.sql">
+    <changeSet id="005-notifications-web" author="benevole">
+        <validCheckSum>9:af9ee9588dc8aa0bea3ea21dc817f95a</validCheckSum>
+        <dropTable tableName="push_subscription"/>
+        <dropTable tableName="notification_access"/>
+        <dropTable tableName="confirmation_delivery"/>
+        <dropColumn tableName="benevole" columnName="advise_sent"/>
+        <dropColumn tableName="benevole" columnName="date_maj"/>
+        <dropColumn tableName="evenement" columnName="notification"/>
+        <dropColumn tableName="evenement" columnName="copie"/>
+        <modifySql>
+            <replace replace="DROP TABLE " with="DROP TABLE IF EXISTS "/>
+            <replace replace=" DROP COLUMN " with=" DROP COLUMN IF EXISTS "/>
+        </modifySql>
+    </changeSet>
+
+    <changeSet id="005-parametres-email" author="benevole">
+        <validCheckSum>9:5cbac54165000e5e6867987672f8bfe4</validCheckSum>
+        <dropColumn tableName="evenement" columnName="validation"/>
+        <dropColumn tableName="evenement" columnName="signature"/>
+        <modifySql>
+            <replace replace=" DROP COLUMN " with=" DROP COLUMN IF EXISTS "/>
+        </modifySql>
+    </changeSet>
+</databaseChangeLog>
