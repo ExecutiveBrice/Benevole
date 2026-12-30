@@ -34,6 +34,60 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class KanbanIntegrationTest {
     @Test
+    void lesColonnesEtTypesParDefautSontDisponiblesAvantActivation() {
+        try (var context = new SpringApplicationBuilder(BenevoleWebApp.class).run(
+                "--server.port=0",
+                "--spring.datasource.url=jdbc:h2:mem:kanban-colonnes;MODE=PostgreSQL",
+                "--spring.datasource.driver-class-name=org.h2.Driver")) {
+            var service = context.getBean(KanbanService.class);
+            int evenement = creerEvenement(context.getBean(EvenementRepository.class), "Événement sans tableau");
+            creerCompte(context.getBean(AdministrateurRepository.class), "admin", true);
+
+            var config = service.lire(evenement, "admin", true);
+            assertFalse(config.actif());
+            assertEquals(0, config.revision());
+            assertEquals(List.of("À faire", "En cours", "Terminé"), config.colonnes().stream().map(Colonne::nom).toList());
+            assertEquals(List.of("Urgent", "Annexe"), config.types().stream().map(Type::nom).toList());
+            var configurationRelue = service.lire(evenement, "admin", true);
+            assertEquals(config.colonnes(), configurationRelue.colonnes());
+            assertEquals(config.types(), configurationRelue.types());
+            var initiale = config.colonnes().getFirst();
+            assertEquals(initiale.id(), config.colonneInitiale());
+
+            var renommee = service.enregistrerColonne(evenement, "admin", initiale.id(),
+                    new SaisieColonne("À préparer", initiale.couleur(), null, config.revision()));
+            assertEquals(new Colonne(initiale.id(), "À préparer", initiale.couleur()),
+                    renommee.colonnes().getFirst());
+            assertStatut(HttpStatus.CONFLICT,
+                    () -> service.supprimerColonne(evenement, "admin", initiale.id(), renommee.revision()));
+
+            var apresAjout = service.enregistrerColonne(evenement, "admin", null,
+                    new SaisieColonne("À valider", "#9333ea", true, renommee.revision()));
+            var ajoutee = apresAjout.colonnes().getLast();
+            assertEquals("À valider", ajoutee.nom());
+            assertEquals(ajoutee.id(), apresAjout.colonneInitiale());
+            assertEquals(renommee.revision() + 1, apresAjout.revision());
+
+            var autreColonne = apresAjout.colonnes().get(1);
+            var apresModification = service.enregistrerColonne(evenement, "admin", autreColonne.id(),
+                    new SaisieColonne(autreColonne.nom(), autreColonne.couleur(), true, apresAjout.revision()));
+            assertEquals(autreColonne.id(), apresModification.colonneInitiale());
+
+            var reglee = service.regler(evenement, "admin", new Reglages(true, "", null, apresModification.revision()));
+            service.supprimerColonne(evenement, "admin", initiale.id(), reglee.revision());
+            var relue = service.lire(evenement, "admin", true);
+            assertEquals(List.of(autreColonne, config.colonnes().getLast(), ajoutee), relue.colonnes());
+            assertEquals(autreColonne.id(), relue.colonneInitiale());
+            assertEquals(config.types(), relue.types());
+            var urgent = config.types().getFirst().id();
+            var tache = new SaisieTache("Préparer la salle", "", urgent, null, null, 0, null, null, null);
+            var apresCreation = service.enregistrerTache(evenement, "admin", null, tache);
+            assertEquals(autreColonne.id(), apresCreation.taches().getFirst().colonne());
+            assertEquals(urgent, apresCreation.taches().getFirst().type());
+        }
+    }
+
+    @Test
     void lesTableauxSontIsolesEtConservesApresDesactivation() throws Exception {
         try (var context = new SpringApplicationBuilder(BenevoleWebApp.class).run(
                 "--server.port=0",
@@ -56,7 +110,9 @@ class KanbanIntegrationTest {
             var board = service.regler(source, "admin", new Reglages(true, "Préparation du festival", null, 0));
             assertTrue(evenements.findById(source).orElseThrow().isKanbanActif());
             assertStatut(HttpStatus.FORBIDDEN, () -> service.lire(source, "membre", true));
-            assertEquals(Role.LECTEUR, service.lire(source, "membre", false).role());
+            var visiteur = service.lire(source, "membre", false);
+            assertEquals(Role.LECTEUR, visiteur.role());
+            assertFalse(visiteur.peutCommenter());
             var benevole = new Benevole();
             benevole.setPrenom("Camille");
             benevole.setNom("Martin");
@@ -64,8 +120,11 @@ class KanbanIntegrationTest {
             benevole.setEvenement(evenements.findById(source).orElseThrow());
             int benevoleId = context.getBean(BenevoleRepository.class).save(benevole).getId();
             String contributeur = "kanban:" + source + ":" + benevoleId;
-            assertTrue(service.contributeurParEmail(source, benevole.getEmail()).isEmpty());
-            assertEquals(Role.LECTEUR, service.lire(source, contributeur, false).role());
+            assertEquals(benevoleId, service.benevoleParEmail(source, benevole.getEmail()).orElseThrow());
+            var lecteur = service.lire(source, contributeur, false);
+            assertEquals(Role.LECTEUR, lecteur.role());
+            assertTrue(lecteur.peutCommenter());
+            assertFalse(service.lire(source, null, false).peutCommenter());
             assertEquals(List.of(new Personne(-benevoleId, "Camille Martin")),
                     service.lire(source, "admin", true).benevoles());
             assertStatut(HttpStatus.FORBIDDEN, () -> service.lire(source, contributeur, true));
@@ -78,7 +137,7 @@ class KanbanIntegrationTest {
 
             var initiale = board.colonnes().get(1).id();
             board = service.regler(source, "admin", new Reglages(true, board.description(), initiale, board.revision()));
-            var finale = board.colonnes().stream().filter(Colonne::finale).findFirst().orElseThrow().id();
+            var destination = board.colonnes().getLast().id();
             var jpeg = new ByteArrayOutputStream();
             ImageIO.write(new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB), "jpeg", jpeg);
             var tache = new SaisieTache("Installer le bar", "Prévoir les tables", null, null,
@@ -109,8 +168,10 @@ class KanbanIntegrationTest {
                 assertEquals(200, reponse.statusCode());
                 assertTrue(reponse.body().contains("\"role\":\"CONTRIBUTEUR\""), reponse.body());
                 assertFalse(reponse.body().contains("\"priorite\""), reponse.body());
+                assertFalse(reponse.body().contains("\"finale\""), reponse.body());
+                assertFalse(reponse.body().contains("\"progression\""), reponse.body());
 
-                var creation = HttpRequest.newBuilder(URI.create(url + "/taches?colonne=" + finale))
+                var creation = HttpRequest.newBuilder(URI.create(url + "/taches?colonne=" + destination))
                         .header("Origin", "http://localhost:4200")
                         .header("X-Kanban-Session", jeton).header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"titre\":\"Préparer la salle\",\"version\":0}")).build();
@@ -173,15 +234,17 @@ class KanbanIntegrationTest {
             assertStatut(HttpStatus.FORBIDDEN, () -> service.commenter(source, null, carte.id(), new SaisieCommentaire("Test")));
             board = service.commenter(source, contributeur, carte.id(), new SaisieCommentaire("**Tables** installées"));
             assertEquals("Camille Martin", service.commentaires(source, null, carte.id()).getFirst().auteur());
-            var obsolete = new Deplacement(finale, 0, carte.version(), board.revision());
+            var obsolete = new Deplacement(destination, 0, carte.version(), board.revision());
             assertStatut(HttpStatus.CONFLICT, () -> service.deplacerTache(source, "admin", carte.id(), obsolete));
             board = service.deplacerTache(source, "admin", carte.id(),
-                    new Deplacement(finale, 0, board.taches().getFirst().version(), board.revision()));
-            assertEquals(100, board.progression());
+                    new Deplacement(destination, 0, board.taches().getFirst().version(), board.revision()));
+            assertEquals(destination, board.taches().getFirst().colonne());
             service.regler(cible, "admin", new Reglages(true, "", null, 0));
             assertEquals(Role.GESTIONNAIRE, service.lire(cible, "membre", false).role());
             assertEquals(Role.LECTEUR, service.lire(cible, contributeur, false).role());
-            assertTrue(service.contributeurParEmail(cible, benevole.getEmail()).isEmpty());
+            assertTrue(service.benevoleParEmail(cible, benevole.getEmail()).isEmpty());
+            assertStatut(HttpStatus.FORBIDDEN,
+                    () -> service.commenter(cible, contributeur, carte.id(), new SaisieCommentaire("Test")));
             assertTrue(service.lire(cible, null, false).taches().isEmpty());
             assertStatut(HttpStatus.NOT_FOUND, () -> service.lirePhoto(cible, null, carte.id(), photo));
 
@@ -193,17 +256,41 @@ class KanbanIntegrationTest {
             historique.setContenu(historique.getContenu()
                     .replaceFirst("^\\{", "{\"nom\":\"Ancien titre\",\"lectureSeule\":true,")
                     .replace(",\"piecesJointes\":[]", "")
+                    .replace("\"colonnes\":[{", "\"colonnes\":[{\"finale\":true,")
                     .replace("\"taches\":[{", "\"taches\":[{\"priorite\":\"HAUTE\","));
             tableaux.save(historique);
             assertEquals(carte.id(), service.lire(source, null, false).taches().getFirst().id());
             assertEquals(2, service.commenter(source, contributeur, carte.id(), new SaisieCommentaire("Le tableau est à jour"))
                     .taches().getFirst().nombreCommentaires());
-            assertFalse(tableaux.findById(source).orElseThrow().getContenu().contains("\"priorite\""));
+            var contenu = tableaux.findById(source).orElseThrow().getContenu();
+            assertFalse(contenu.contains("\"priorite\""));
+            assertFalse(contenu.contains("\"finale\""));
             var avantRetrait = service.lire(source, "admin", true);
             service.choisirContributeurs(source, "admin", new SelectionContributeurs(List.of(), avantRetrait.revision()));
-            assertTrue(service.contributeurParEmail(source, benevole.getEmail()).isEmpty());
-            assertEquals(Role.LECTEUR, service.lire(source, contributeur, false).role());
-            assertStatut(HttpStatus.FORBIDDEN, () -> service.commenter(source, contributeur, carte.id(), new SaisieCommentaire("Test")));
+            assertStatut(HttpStatus.FORBIDDEN, () -> service.enregistrerTache(source, contributeur, null, tache));
+
+            try (var client = HttpClient.newHttpClient()) {
+                var json = context.getBean(tools.jackson.databind.ObjectMapper.class);
+                var echange = HttpRequest.newBuilder(URI.create(url + "/session")).header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"camille@example.test\"}")).build();
+                var session = client.send(echange, HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, session.statusCode());
+                var jeton = json.readTree(session.body()).get("value").asString();
+                var commentaire = HttpRequest.newBuilder(URI.create(url + "/taches/" + carte.id() + "/commentaires"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"texte\":\"La salle est prête\"}"));
+                assertEquals(401, client.send(commentaire.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+                var publication = client.send(commentaire.header("X-Kanban-Session", jeton).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, publication.statusCode(), publication.body());
+                var tableau = json.readTree(publication.body());
+                assertEquals("LECTEUR", tableau.get("role").asString());
+                assertTrue(tableau.get("peutCommenter").asBoolean());
+                assertEquals(3, tableau.get("taches").get(0).get("nombreCommentaires").asInt());
+                var avis = service.commentaires(source, null, carte.id()).getLast();
+                assertEquals("Camille Martin", avis.auteur());
+                assertEquals("La salle est prête", avis.texte());
+            }
 
             evenements.deleteById(source);
             assertFalse(tableaux.existsById(source));

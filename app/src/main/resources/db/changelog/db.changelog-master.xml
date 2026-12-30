@@ -11,4 +11,5 @@
     <include file="003-sondage.xml" relativeToChangelogFile="true"/>
     <include file="004-quota-email.xml" relativeToChangelogFile="true"/>
     <include file="005-nettoyage.xml" relativeToChangelogFile="true"/>
+    <include file="006-kanban-colonnes.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

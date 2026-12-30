@@ -2,6 +2,7 @@ package com.wild.corp.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,7 +21,8 @@ public final class Kanban {
         }
     }
 
-    public record Colonne(UUID id, String nom, String couleur, boolean finale) {}
+    @JsonIgnoreProperties("finale")
+    public record Colonne(UUID id, String nom, String couleur) {}
     public record Type(UUID id, String nom) {}
     public record Personne(Integer id, String nom) {}
     public record Commentaire(UUID id, String auteur, String texte, Instant date) {}
@@ -54,25 +56,36 @@ public final class Kanban {
             contributeurs = contributeurs == null ? Set.of() : Set.copyOf(contributeurs);
         }
 
-        static Tableau initial() {
-            Colonne aFaire = new Colonne(UUID.randomUUID(), "À faire", "#64748b", false);
-            return new Tableau("", aFaire.id(), new ArrayList<>(List.of(
+        static Tableau initial(int evenement) {
+            Colonne aFaire = new Colonne(idParDefaut(evenement, "a-faire"), "À faire", "#64748b");
+            var colonnes = new ArrayList<>(List.of(
                     aFaire,
-                    new Colonne(UUID.randomUUID(), "En cours", "#2563eb", false),
-                    new Colonne(UUID.randomUUID(), "Terminé", "#15803d", true)
-            )), new ArrayList<>(), new ArrayList<>(), Set.of());
+                    new Colonne(idParDefaut(evenement, "en-cours"), "En cours", "#2563eb"),
+                    new Colonne(idParDefaut(evenement, "termine"), "Terminé", "#15803d")
+            ));
+            var types = new ArrayList<>(List.of(
+                    new Type(idParDefaut(evenement, "type:urgent"), "Urgent"),
+                    new Type(idParDefaut(evenement, "type:annexe"), "Annexe")
+            ));
+            return new Tableau("", aFaire.id(), colonnes, types, new ArrayList<>(), Set.of());
+        }
+
+        private static UUID idParDefaut(int evenement, String cle) {
+            // Le paramétrage peut référencer ces éléments avant le premier enregistrement.
+            return UUID.nameUUIDFromBytes(("kanban:" + evenement + ":" + cle).getBytes(StandardCharsets.UTF_8));
         }
     }
 
-    public record Vue(boolean actif, boolean administrationEvenement, Role role, long revision,
+    public record Vue(boolean actif, boolean administrationEvenement, Role role, boolean peutCommenter, long revision,
                       String description, UUID colonneInitiale, List<Colonne> colonnes,
                       List<Type> types, List<Tache> taches, List<Personne> personnes,
-                      List<Personne> assignables, List<Personne> benevoles, int progression) {}
+                      List<Personne> assignables, List<Personne> benevoles) {}
 
     public record Reglages(boolean actif, String description, UUID colonneInitiale, long revision) {}
     public record SelectionContributeurs(List<Integer> ids, long revision) {}
     public record Ordre(List<UUID> ids, long revision) {}
-    public record SaisieColonne(String nom, String couleur, boolean finale, long revision) {}
+    @JsonIgnoreProperties("finale")
+    public record SaisieColonne(String nom, String couleur, Boolean initiale, long revision) {}
     public record SaisieType(String nom, long revision) {}
     @JsonIgnoreProperties("priorite")
     public record SaisieTache(String titre, String description, UUID type,

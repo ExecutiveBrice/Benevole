@@ -1,51 +1,42 @@
 <div class="page-container">
+  @let board = tableau();
   <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Paramétrage Kanban</h1>
-    <a class="btn btn-outline-secondary" [routerLink]="['/', id]">Retour à l’événement</a>
+    <div class="d-flex flex-wrap gap-2">
+      @if (board?.administrationEvenement) {
+        <button type="button" class="btn btn-primary" [disabled]="occupe() || board.actif" (click)="changerActivation(true)">
+          Activer le tableau de suivi
+        </button>
+        <button type="button" class="btn btn-outline-secondary" [disabled]="occupe() || !board.actif" (click)="changerActivation(false)">
+          Désactiver le tableau de suivi
+        </button>
+      }
+      <a class="btn btn-outline-secondary" [routerLink]="['/', id]">Retour à l’événement</a>
+    </div>
   </header>
   @if (erreur()) {
     <div class="alert alert-danger" role="alert">{{ erreur() }}
       <button class="btn btn-sm btn-outline-danger ms-2" type="button" [disabled]="occupe()" (click)="charger()">Recharger le paramétrage</button>
     </div>
   }
-  @if (message()) { <p class="alert alert-success" role="status">{{ message() }}</p> }
 
-  @if (tableau(); as board) {
+  @if (board) {
     <section class="card mb-3">
       <div class="card-body">
-        <h2 class="h5">Tableau</h2>
-        <form (ngSubmit)="sauverReglages()">
-          <fieldset class="d-grid gap-3" [disabled]="occupe()">
-            @if (board.administrationEvenement) {
-              <label class="form-check">
-                <input type="checkbox" class="form-check-input" name="actif" [(ngModel)]="reglages.actif">
-                <span class="form-check-label">Afficher l’onglet Kanban sur la page de l’événement</span>
-              </label>
-            }
-            @if (board.colonnes.length) {
-              <label>Colonne des nouvelles tâches
-                <select class="form-select" name="colonne" [(ngModel)]="reglages.colonneInitiale" required>
-                  @for (colonne of board.colonnes; track colonne.id) { <option [ngValue]="colonne.id">{{ colonne.nom }}</option> }
-                </select>
-              </label>
-            }
-            <div><button class="btn btn-primary" type="submit">Enregistrer le tableau</button></div>
-          </fieldset>
-        </form>
-      </div>
-    </section>
-
-    <section class="card mb-3">
-      <div class="card-body">
-        <h2 class="h5">Colonnes</h2>
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Colonnes</h2>
+          @if (!nouvelleColonne) {
+            <button class="btn btn-outline-primary" type="button" [disabled]="occupe()" (click)="ouvrirAjoutColonne()">Ajouter une colonne</button>
+          }
+        </div>
         @if (nouvelleColonne; as colonne) {
-          <form (ngSubmit)="ajouterColonne()">
+          <form class="mb-3" (ngSubmit)="ajouterColonne()">
             <fieldset class="d-grid gap-2" [disabled]="occupe()">
               <label>Nom <input class="form-control" name="nom" [(ngModel)]="colonne.nom" required maxlength="100"></label>
               <label>Couleur <input class="form-control form-control-color" type="color" name="couleur" [(ngModel)]="colonne.couleur"></label>
               <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="finale" [(ngModel)]="colonne.finale">
-                <span class="form-check-label">Les tâches de cette colonne sont terminées</span>
+                <input type="checkbox" class="form-check-input" name="initiale" [(ngModel)]="colonne.initiale">
+                <span class="form-check-label">Colonne des nouvelles tâches</span>
               </label>
               <div class="d-flex gap-2">
                 <button class="btn btn-primary" type="submit" [disabled]="!colonne.nom.trim()">Enregistrer</button>
@@ -53,8 +44,52 @@
               </div>
             </fieldset>
           </form>
-        } @else {
-          <button class="btn btn-outline-primary" type="button" [disabled]="occupe()" (click)="ouvrirAjoutColonne()">Ajouter une colonne</button>
+        }
+        @if (board.colonnes.length) {
+          <ul class="list-group">
+            @for (colonne of board.colonnes; track colonne.id) {
+              <li class="list-group-item">
+                @if (colonneEnEdition?.id === colonne.id && colonneEnEdition; as edition) {
+                  <form (ngSubmit)="sauverColonne(edition)">
+                    <fieldset class="d-grid gap-2" [disabled]="occupe()">
+                      <label>Nom de la colonne
+                        <input class="form-control" name="nomColonne" [(ngModel)]="edition.nom" required maxlength="100">
+                      </label>
+                      <label>Couleur
+                        <input class="form-control form-control-color" type="color" name="couleurColonne" [(ngModel)]="edition.couleur">
+                      </label>
+                      <label class="form-check">
+                        <input type="checkbox" class="form-check-input" name="initiale"
+                          [ngModel]="colonne.id === board.colonneInitiale || edition.initiale"
+                          (ngModelChange)="edition.initiale = $event" [disabled]="colonne.id === board.colonneInitiale">
+                        <span class="form-check-label">Colonne des nouvelles tâches</span>
+                      </label>
+                      <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-primary" type="submit" [disabled]="!edition.nom.trim()">Enregistrer</button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" (click)="colonneEnEdition = null">Annuler</button>
+                      </div>
+                    </fieldset>
+                  </form>
+                } @else {
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <span class="border rounded-circle flex-shrink-0 p-2" [style.background-color]="colonne.couleur" aria-hidden="true"></span>
+                      <span class="text-break">{{ colonne.nom }}</span>
+                      @if (colonne.id === board.colonneInitiale) {
+                        <span class="badge text-bg-secondary">Nouvelles tâches</span>
+                      }
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="occupe()"
+                        [attr.aria-label]="'Modifier la colonne « ' + colonne.nom + ' »'" (click)="editerColonne(colonne)">Modifier</button>
+                      <button class="btn btn-sm btn-outline-danger" type="button" [disabled]="occupe()"
+                        [attr.aria-label]="'Supprimer la colonne « ' + colonne.nom + ' »'" (click)="supprimerColonne(colonne)">Supprimer</button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
         }
       </div>
     </section>

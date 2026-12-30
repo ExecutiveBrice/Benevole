@@ -58,7 +58,7 @@ export class KanbanBoardComponent implements OnInit {
   protected tache?: Tache;
   protected edition = false;
   protected brouillon = nouvelleTache();
-  protected colonne = { id: '', nom: '', couleur: '#64748b', finale: false };
+  protected colonne: Colonne = { id: '', nom: '', couleur: '#64748b' };
   protected destination = '';
   protected position = 0;
   protected aRetirer = new Set<string>();
@@ -205,9 +205,9 @@ export class KanbanBoardComponent implements OnInit {
   }
 
   protected async sauverColonne(): Promise<void> {
-    const { id, ...saisie } = this.colonne;
+    const { id, nom, couleur } = this.colonne;
     if (await this.executer(() => this.api.modifier(this.eventId(), 'PUT',
-      `/colonnes/${id}`, { ...saisie, revision: this.tableau()?.revision }), true)) {
+      `/colonnes/${id}`, { nom, couleur, revision: this.tableau()?.revision }), true)) {
       this.columnDialog().nativeElement.close();
     }
   }
@@ -293,8 +293,8 @@ export class KanbanBoardComponent implements OnInit {
     return this.tableau()?.types.find(type => type.id === id)?.nom;
   }
 
-  protected enRetard(tache: Tache, colonne: Colonne): boolean {
-    if (!tache.echeance || colonne.finale) return false;
+  protected enRetard(tache: Tache): boolean {
+    if (!tache.echeance) return false;
     return new Date(tache.echeance + 'T23:59:59') < this.aujourdhui;
   }
 

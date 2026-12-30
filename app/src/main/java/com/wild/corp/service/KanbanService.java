@@ -44,17 +44,19 @@ public class KanbanService {
     private final EvenementRepository evenements;
     private final AdministrateurRepository comptes;
     private final BenevoleRepository benevoles;
+    private final BenevoleService benevoleService;
     private final KanbanTableauRepository tableaux;
     private final KanbanPhotoRepository photos;
     private final KanbanCommentaireRepository commentaires;
     private final ObjectMapper json;
 
     public KanbanService(EvenementRepository evenements, AdministrateurRepository comptes, BenevoleRepository benevoles,
-                         KanbanTableauRepository tableaux, KanbanPhotoRepository photos,
+                         BenevoleService benevoleService, KanbanTableauRepository tableaux, KanbanPhotoRepository photos,
                          KanbanCommentaireRepository commentaires, ObjectMapper json) {
         this.evenements = evenements;
         this.comptes = comptes;
         this.benevoles = benevoles;
+        this.benevoleService = benevoleService;
         this.tableaux = tableaux;
         this.photos = photos;
         this.commentaires = commentaires;
@@ -63,17 +65,17 @@ public class KanbanService {
 
     @Transactional(readOnly = true)
     public Vue lire(int id, String username, boolean configuration) {
-        return vue(charger(id, username, configuration, false));
+        Acces acces = charger(id, username, configuration, false);
+        return vue(acces, configuration || acces.entite() != null);
     }
 
     @Transactional(readOnly = true)
-    public Optional<Integer> contributeurParEmail(int id, String email) {
+    public Optional<Integer> benevoleParEmail(int id, String email) {
         if (email == null || email.isBlank()) return Optional.empty();
-        return tableaux.findById(id)
-                .filter(entite -> entite.getEvenement().isKanbanActif() && !entite.getEvenement().isLock())
-                .flatMap(entite -> Optional.ofNullable(benevoles.findByEmailAndEvenementId(email.strip(), id))
-                        .map(Benevole::getId)
-                        .filter(benevole -> json.readValue(entite.getContenu(), Tableau.class).contributeurs().contains(-benevole)));
+        return evenements.findById(id)
+                .filter(evenement -> evenement.isKanbanActif() && !evenement.isLock())
+                .flatMap(evenement -> Optional.ofNullable(benevoleService.findByEmail(email.strip(), id))
+                        .map(Benevole::getId));
     }
 
     public Vue regler(int id, String username, Reglages saisie) {
@@ -110,12 +112,17 @@ public class KanbanService {
                 throw invalide("Couleur de colonne invalide");
             }
             String nom = texte(saisie.nom(), 100, true);
+            Colonne colonne = new Colonne(colonneId == null ? UUID.randomUUID() : colonneId, nom, saisie.couleur());
             if (colonneId == null) {
                 verifierLimite(tableau.colonnes().size(), 40, "Le tableau a atteint sa limite de colonnes");
-                tableau.colonnes().add(new Colonne(UUID.randomUUID(), nom, saisie.couleur(), saisie.finale()));
+                tableau.colonnes().add(colonne);
             } else {
                 int position = tableau.colonnes().indexOf(colonne(tableau, colonneId));
-                tableau.colonnes().set(position, new Colonne(colonneId, nom, saisie.couleur(), saisie.finale()));
+                tableau.colonnes().set(position, colonne);
+            }
+            if (Boolean.TRUE.equals(saisie.initiale())) {
+                return new Tableau(tableau.description(), colonne.id(), tableau.colonnes(),
+                        tableau.types(), tableau.taches(), tableau.contributeurs());
             }
             return tableau;
         });
@@ -271,7 +278,9 @@ public class KanbanService {
 
     public Vue commenter(int id, String username, UUID tacheId, SaisieCommentaire saisie) {
         Acces acces = charger(id, username, false, true);
-        exiger(acces.role(), CONTRIBUTEUR);
+        if (!acces.peutCommenter()) {
+            throw erreur(HttpStatus.FORBIDDEN, "Vous ne disposez pas des droits nécessaires");
+        }
         return enregistrer(acces, tableau -> {
             Tache tache = tache(tableau, tacheId);
             verifierLimite(tache.nombreCommentaires(), 100, "Cette tâche a atteint sa limite de commentaires");
@@ -386,11 +395,15 @@ public class KanbanService {
         Tableau tableau = action.apply(acces.tableau());
         entite.setContenu(json.writeValueAsString(tableau));
         entite.setRevision(entite.getRevision() + 1);
-        return vue(new Acces(acces.evenement(), entite, tableau, acces.acteur(), acces.membres(), acces.admin(), acces.role()));
+        return vue(new Acces(acces.evenement(), entite, tableau, acces.acteur(), acces.membres(), acces.admin(), acces.role()), true);
     }
 
     private record Acces(Evenement evenement, KanbanTableau entite, Tableau tableau, Integer acteur,
-                         Map<Integer, Personne> membres, boolean admin, Role role) {}
+                         Map<Integer, Personne> membres, boolean admin, Role role) {
+        boolean peutCommenter() {
+            return admin || acteur != null;
+        }
+    }
 
     private Acces charger(int id, String username, boolean configuration, boolean ecriture) {
         Evenement evenement = (ecriture ? evenements.findForUpdate(id) : evenements.findById(id))
@@ -416,7 +429,7 @@ public class KanbanService {
             }
         }
         KanbanTableau entite = tableaux.findById(id).orElse(null);
-        Tableau tableau = entite == null ? Tableau.initial() : json.readValue(entite.getContenu(), Tableau.class);
+        Tableau tableau = entite == null ? Tableau.initial(id) : json.readValue(entite.getContenu(), Tableau.class);
         Role role = admin ? GESTIONNAIRE
                 : acteur != null && tableau.contributeurs().contains(acteur) ? CONTRIBUTEUR : LECTEUR;
         if (configuration) {
@@ -425,7 +438,7 @@ public class KanbanService {
         return new Acces(evenement, entite, tableau, acteur, membres, admin, role);
     }
 
-    private Vue vue(Acces acces) {
+    private Vue vue(Acces acces, boolean afficherColonnes) {
         Tableau tableau = acces.tableau();
         List<Personne> assignables = acces.role().permet(CONTRIBUTEUR) ? assignables(acces) : List.of();
         List<Tache> taches = tableau.taches();
@@ -434,14 +447,11 @@ public class KanbanService {
             ajouterPersonne(acces, personnes, tache.responsable());
             ajouterPersonne(acces, personnes, tache.createur());
         }
-        var finales = tableau.colonnes().stream().filter(Colonne::finale).map(Colonne::id).collect(Collectors.toSet());
-        long terminees = taches.stream().filter(tache -> finales.contains(tache.colonne())).count();
-        int progression = taches.isEmpty() ? 0 : (int) Math.round(100.0 * terminees / taches.size());
-        return new Vue(acces.evenement().isKanbanActif(), acces.admin(), acces.role(),
+        return new Vue(acces.evenement().isKanbanActif(), acces.admin(), acces.role(), acces.peutCommenter(),
                 acces.entite() == null ? 0 : acces.entite().getRevision(), tableau.description(),
-                acces.entite() == null ? null : tableau.colonneInitiale(), acces.entite() == null ? List.of() : tableau.colonnes(),
+                afficherColonnes ? tableau.colonneInitiale() : null, afficherColonnes ? tableau.colonnes() : List.of(),
                 tableau.types(), taches, List.copyOf(personnes.values()), assignables,
-                acces.admin() ? benevolesTries(acces) : List.of(), progression);
+                acces.admin() ? benevolesTries(acces) : List.of());
     }
 
     private void ajouterPersonne(Acces acces, Map<Integer, Personne> personnes, Integer id) {

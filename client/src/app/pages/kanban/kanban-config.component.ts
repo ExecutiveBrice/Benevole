@@ -6,6 +6,8 @@ import { TransmissionService } from '../../services/transmission.service';
 import { EvenementService } from '../../services/evenement.service';
 import { Colonne, KanbanApi, messageKanban, Tableau, TypeTache } from './kanban-api.service';
 
+type EditionColonne = Colonne & { initiale: boolean };
+
 @Component({
   imports: [FormsModule, RouterLink],
   templateUrl: './kanban-config.component.html',
@@ -22,11 +24,10 @@ export class KanbanConfigComponent implements OnInit {
   protected readonly tableau = signal<Tableau | null>(null);
   protected readonly occupe = signal(false);
   protected readonly erreur = signal('');
-  protected readonly message = signal('');
   protected readonly contributeursSauves = computed(() => new Set(this.tableau()?.assignables.map(personne => personne.id)));
   protected readonly selectionContributeurs = signal(new Set<number>());
-  protected reglages = { actif: false, description: '', colonneInitiale: null as string | null };
-  protected nouvelleColonne: Omit<Colonne, 'id'> | null = null;
+  protected nouvelleColonne: Omit<EditionColonne, 'id'> | null = null;
+  protected colonneEnEdition: EditionColonne | null = null;
   protected type = { id: '', nom: '' };
 
   ngOnInit(): void {
@@ -35,6 +36,7 @@ export class KanbanConfigComponent implements OnInit {
       this.occupe.set(false);
       this.tableau.set(null);
       this.nouvelleColonne = null;
+      this.colonneEnEdition = null;
       this.editerType();
       void this.charger();
     });
@@ -42,7 +44,7 @@ export class KanbanConfigComponent implements OnInit {
 
   protected async charger(): Promise<void> {
     const id = this.id;
-    if (!await this.executer(() => this.api.lire(id, true), true)) return;
+    if (!await this.executer(() => this.api.lire(id, true))) return;
     this.selectionContributeurs.set(this.contributeursSauves());
     this.evenement.getById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: evenement => { if (evenement && id === this.id) this.transmission.dataTransmission(evenement); },
@@ -50,8 +52,10 @@ export class KanbanConfigComponent implements OnInit {
     });
   }
 
-  protected async sauverReglages(): Promise<void> {
-    await this.modifier('PUT', '/configuration', this.reglages, true);
+  protected async changerActivation(actif: boolean): Promise<void> {
+    const tableau = this.tableau();
+    if (!tableau?.administrationEvenement || tableau.actif === actif) return;
+    await this.modifier('PUT', '/configuration', { actif, description: tableau.description });
   }
 
   protected choisirContributeur(id: number, selectionne: boolean): void {
@@ -68,13 +72,28 @@ export class KanbanConfigComponent implements OnInit {
   }
 
   protected ouvrirAjoutColonne(): void {
-    this.nouvelleColonne = { nom: '', couleur: '#64748b', finale: false };
+    this.nouvelleColonne = { nom: '', couleur: '#64748b', initiale: false };
   }
 
   protected async ajouterColonne(): Promise<void> {
     const colonne = this.nouvelleColonne;
     if (!colonne || !colonne.nom.trim()) return;
     if (await this.modifier('POST', '/colonnes', colonne)) this.nouvelleColonne = null;
+  }
+
+  protected editerColonne(colonne: Colonne): void {
+    this.colonneEnEdition = { ...colonne, initiale: false };
+  }
+
+  protected async sauverColonne({ id, nom, couleur, initiale }: EditionColonne): Promise<void> {
+    if (!nom.trim()) return;
+    if (await this.modifier('PUT', `/colonnes/${id}`, { nom, couleur, initiale })) this.colonneEnEdition = null;
+  }
+
+  protected async supprimerColonne(colonne: Colonne): Promise<void> {
+    if (window.confirm(`Supprimer la colonne « ${colonne.nom} » ?`)) {
+      await this.modifier('DELETE', `/colonnes/${colonne.id}`);
+    }
   }
 
   protected editerType(type?: TypeTache): void {
@@ -93,34 +112,25 @@ export class KanbanConfigComponent implements OnInit {
     }
   }
 
-  private modifier(methode: 'POST' | 'PUT' | 'DELETE', chemin: string, corps?: object, actualiser = false): Promise<boolean> {
+  private modifier(methode: 'POST' | 'PUT' | 'DELETE', chemin: string, corps?: object): Promise<boolean> {
     const revision = this.tableau()?.revision;
     return this.executer(() => methode === 'DELETE'
       ? this.api.modifier(this.id, methode, `${chemin}?revision=${revision}`)
-      : this.api.modifier(this.id, methode, chemin, { ...corps, revision }), actualiser);
+      : this.api.modifier(this.id, methode, chemin, { ...corps, revision }));
   }
 
-  private async executer(action: () => Promise<Tableau>, actualiser: boolean): Promise<boolean> {
+  private async executer(action: () => Promise<Tableau>): Promise<boolean> {
     if (this.occupe()) return false;
     const requete = ++this.requete;
     this.occupe.set(true);
     this.erreur.set('');
-    this.message.set('');
     try {
       const tableau = await action();
       if (requete !== this.requete || this.destroyRef.destroyed) return false;
       this.tableau.set(tableau);
-      if (actualiser) {
-        const { actif, description, colonneInitiale } = tableau;
-        this.reglages = { actif, description, colonneInitiale };
-      } else {
-        this.reglages.colonneInitiale ??= tableau.colonneInitiale;
-      }
       if (tableau.role !== 'GESTIONNAIRE') {
         this.tableau.set(null);
-        this.message.set('Vos droits sur le tableau ont été modifiés.');
-      } else {
-        this.message.set('Paramètres à jour.');
+        this.erreur.set('Vos droits sur le tableau ont été modifiés.');
       }
       return true;
     } catch (erreur) {

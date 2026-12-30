@@ -11,7 +11,6 @@ export interface Colonne {
   id: string;
   nom: string;
   couleur: string;
-  finale: boolean;
 }
 
 export interface TypeTache { id: string; nom: string }
@@ -37,6 +36,7 @@ export interface Tableau {
   actif: boolean;
   administrationEvenement: boolean;
   role: Role;
+  peutCommenter: boolean;
   revision: number;
   description: string;
   colonneInitiale: string | null;
@@ -46,7 +46,6 @@ export interface Tableau {
   personnes: Personne[];
   assignables: Personne[];
   benevoles: Personne[];
-  progression: number;
 }
 
 export interface Commentaire { id: string; auteur: string; texte: string; date: string }

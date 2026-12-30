@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="006-kanban-supprimer-colonne-finale" author="benevole" dbms="postgresql">
+        <sql><![CDATA[
+            WITH colonnes_nettoyees AS (
+                SELECT evenement_id,
+                       jsonb_agg(
+                           CASE WHEN jsonb_typeof(colonne) = 'object'
+                                THEN colonne - 'finale' ELSE colonne END
+                           ORDER BY position
+                       ) AS colonnes
+                FROM kanban_tableau
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(contenu::jsonb -> 'colonnes') = 'array'
+                         THEN contenu::jsonb -> 'colonnes' ELSE '[]'::jsonb END
+                ) WITH ORDINALITY AS elements(colonne, position)
+                GROUP BY evenement_id
+                HAVING bool_or(jsonb_typeof(colonne) = 'object' AND colonne -> 'finale' IS NOT NULL)
+            )
+            UPDATE kanban_tableau AS tableau
+            SET contenu = jsonb_set(tableau.contenu::jsonb, '{colonnes}', nettoyees.colonnes)::text
+            FROM colonnes_nettoyees AS nettoyees
+            WHERE tableau.evenement_id = nettoyees.evenement_id;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

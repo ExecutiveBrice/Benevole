@@ -37,7 +37,7 @@ public class KanbanController {
 
     @PostMapping("/session")
     public ResponseEntity<JwtService.JwtToken> session(@PathVariable int evenement, @RequestBody IdentificationBenevole demande) {
-        return kanban.contributeurParEmail(evenement, demande.email())
+        return kanban.benevoleParEmail(evenement, demande.email())
                 .map(benevole -> prive(jwt.createKanbanSession(evenement, benevole)))
                 .orElseGet(() -> ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build());
     }

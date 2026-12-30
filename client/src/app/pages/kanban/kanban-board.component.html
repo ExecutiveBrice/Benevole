@@ -40,9 +40,6 @@
             }
             <h2 class="column-title">{{ colonne.nom }}</h2>
             <span class="column-count">{{ cartes().get(colonne.id)?.length ?? 0 }}<span class="visually-hidden"> tâches</span></span>
-            @if (colonne.finale) {
-              <span class="column-complete" title="Colonne finale"><span class="visually-hidden">Colonne finale</span></span>
-            }
             @if (peutGerer()) {
               <button type="button" class="btn btn-sm column-settings" [disabled]="occupe()"
                 title="Configurer la colonne" [attr.aria-label]="'Configurer la colonne ' + colonne.nom"
@@ -62,9 +59,9 @@
                   <div class="task-meta task-details">
                     @if (tache.responsable) { <span>{{ nomPersonne(tache.responsable) }}</span> }
                     @if (tache.echeance) {
-                      <span [class.overdue]="enRetard(tache, colonne)">
+                      <span [class.overdue]="enRetard(tache)">
                         Échéance le <time [attr.datetime]="tache.echeance">{{ tache.echeance | date:'dd/MM/yyyy' }}</time>
-                        @if (enRetard(tache, colonne)) { · En retard }
+                        @if (enRetard(tache)) { · En retard }
                       </span>
                     }
                   </div>
@@ -237,7 +234,7 @@
             <div [innerHTML]="commentaireHtml(avis.texte)"></div>
           </article>
         }
-        @if (peutModifier()) {
+        @if (tableau()?.peutCommenter) {
           <form (ngSubmit)="publierCommentaire(carte)">
             <label for="kanban-commentaire">Ajouter un commentaire</label>
             <div class="d-flex flex-wrap gap-1 my-1" role="group" aria-label="Mise en forme">
@@ -267,7 +264,6 @@
       <fieldset [disabled]="occupe()">
         <label>Nom <input autofocus class="form-control" name="nom" [(ngModel)]="colonne.nom" required maxlength="100"></label>
         <label>Couleur <input class="form-control form-control-color" type="color" name="couleur" [(ngModel)]="colonne.couleur"></label>
-        <label><input class="form-check-input" type="checkbox" name="finale" [(ngModel)]="colonne.finale"> Les tâches de cette colonne sont terminées</label>
         <div class="d-flex flex-wrap gap-2">
           <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="indexColonne() <= 0"
             (click)="ordonnerColonne(colonne.id, indexColonne() - 1, true)">Déplacer à gauche</button>

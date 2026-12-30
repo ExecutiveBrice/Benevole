@@ -71,36 +71,19 @@
   overflow-wrap: anywhere;
 }
 
-.column-count, .column-complete {
+.column-count {
   flex: none;
   display: grid;
   place-items: center;
   min-width: 1.4rem;
   min-height: 1.4rem;
   border-radius: 1rem;
-}
-
-.column-count {
   padding: 0 .35rem;
   background: var(--bs-body-bg);
   color: var(--bs-secondary-color);
   font-size: .75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.column-complete {
-  background: var(--bs-success-bg-subtle);
-  color: var(--bs-success-text-emphasis);
-}
-
-.column-complete::before {
-  content: '';
-  width: .6rem;
-  height: .35rem;
-  border-left: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-1px) rotate(-45deg);
 }
 
 .column-settings {
