@@ -1,5 +1,6 @@
 
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { TransmissionService, CroisementService, EvenementService, StandService, MailService, BenevoleService, FileService, ConfigService, AuthService, AdministrateurService } from '../../services';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Benevole, Email, Evenement, Stand } from '../../models';
@@ -12,6 +13,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { LocalStand } from '../../models/local/stand';
 import { ModalAccessGestionComponent } from '../../components/modalAccessGestion/modalAccessGestion.component';
 import { BootstrapModalService } from '../../services/bootstrap-modal.service';
+import { QuotaEmailComponent } from '../../components/quotaEmail/quotaEmail.component';
+import { QuotaMail } from '../../services/mail.service';
 import { finalize } from 'rxjs';
 
 
@@ -20,6 +23,8 @@ import { finalize } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
+    AsyncPipe,
+    QuotaEmailComponent,
     NgxEditorModule,
     FormsModule,
     RouterModule,
@@ -29,8 +34,6 @@ import { finalize } from 'rxjs';
     BenevoleService,
     CroisementService,
     StandService,
-    MailService,
-
     FileService,
     ConfigService
   ],
@@ -185,7 +188,7 @@ export class GestionComponent implements OnInit {
           stands.forEach(stand => {
             const localStand: LocalStand = new LocalStand;
             localStand.nom = stand.nom
-            localStand.benevoles = stand.croisements.flatMap(crois => crois.benevoles).flatMap(ben => ben.id)
+            localStand.benevoles = [...new Set(stand.croisements.flatMap(crois => crois.benevoles.map(ben => ben.id)))];
             this.emailStands.push(localStand)
           })
 
@@ -248,12 +251,8 @@ export class GestionComponent implements OnInit {
         if (benevole.croisements.length == 0) {
           benevolesWithoutChoice.benevoles.push(benevole.id);
         }
-        if (benevole.croisements) {
-          benevole.croisements.forEach(croisement => {
-            if (croisement.stand.type == 1 || croisement.stand.type == 3) {
-              benevolesToChange.benevoles.push(benevole.id);
-            }
-          });
+        if (benevole.croisements.some(croisement => croisement.stand.type === 1 || croisement.stand.type === 3)) {
+          benevolesToChange.benevoles.push(benevole.id);
         }
       });
 
@@ -269,8 +268,12 @@ export class GestionComponent implements OnInit {
 
 
 
-  envoiMail() {
-    if (this.sendingProgress) return;
+  quotaInsuffisant(quota: QuotaMail): boolean {
+    return quota.restants !== null && this.emailInfo.to.length > quota.restants;
+  }
+
+  envoiMail(quota: QuotaMail | null | undefined) {
+    if (this.sendingProgress || !quota || this.quotaInsuffisant(quota)) return;
     if (!this.emailInfo.to.length) {
       this.toastr.error("Il faut choisir une mailing-liste avec au moins un bénévole", 'Erreur');
       return;
@@ -293,6 +296,10 @@ export class GestionComponent implements OnInit {
           }
         },
         error: (error: HttpErrorResponse) => {
+          if (error.status === 429) {
+            this.toastr.error(error.error?.detail || 'Le quota global ne suffit plus pour cet envoi.', 'Quota e-mail');
+            return;
+          }
           const message = error.status === 502 && error.error?.acceptes === 0
             ? "Aucun e-mail n’a été accepté. Consultez les journaux du serveur."
             : "Impossible de confirmer l’envoi des e-mails.";

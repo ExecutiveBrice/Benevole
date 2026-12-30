@@ -101,6 +101,7 @@
             <input class="form-check-input" id="recapitulatifQuotidien" type="checkbox" formControlName="recapitulatifQuotidien">
             <label class="form-check-label" for="recapitulatifQuotidien">Activer l’envoi du mail récapitulatif quotidien</label>
             <div class="form-text">Envoyé au contact de l’évènement à 1 h (heure de Paris), uniquement s’il y a eu des mouvements de bénévoles. Il contient les informations de l’évènement, le remplissage des stands et le détail des mouvements depuis la veille.</div>
+            <app-quota-email class="d-block form-text" [quota]="quotaMail$ | async"></app-quota-email>
           </div>
           <div class="form-check form-switch">
             <input class="form-check-input" id="afficherBenevoles" type="checkbox" formControlName="afficherBenevoles">

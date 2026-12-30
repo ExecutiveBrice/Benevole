@@ -27,6 +27,28 @@
           </button>
         </div>
 
+        <section class="card mb-4" aria-labelledby="titreQuotaMail">
+          <div class="card-body">
+            <h2 id="titreQuotaMail" class="h5">Quota quotidien d’envoi d’e-mails</h2>
+            <p class="text-body-secondary mb-2">Les communications, les récapitulatifs et les e-mails de compte utilisent ce quota.</p>
+            <app-quota-email [quota]="quotaMail"></app-quota-email>
+            @if (quotaMail) {
+              <form class="row g-3 mt-1 align-items-end" #formQuota="ngForm" (ngSubmit)="enregistrerQuotaMail()">
+                <div class="col-12 col-sm">
+                  <label for="maximumMails" class="form-label">Nombre maximum d’e-mails par jour</label>
+                  <input id="maximumMails" name="maximumMails" class="form-control" type="number" min="0"
+                    max="2147483647" step="1" required [(ngModel)]="maximumMails" [disabled]="enregistrementQuota">
+                </div>
+                <div class="col-12 col-sm-auto">
+                  <button class="btn btn-primary" type="submit" [disabled]="formQuota.invalid || enregistrementQuota">Enregistrer le quota</button>
+                </div>
+              </form>
+            } @else if (quotaMail === undefined) {
+              <button type="button" class="btn btn-outline-secondary mt-2" (click)="chargerQuotaMail()">Réessayer</button>
+            }
+          </div>
+        </section>
+
         <section class="requests-section">
           <h2>Demandes de création</h2>
           <p class="section-description">Validez une demande pour créer immédiatement l’évènement avec ses paramètres de base.</p>

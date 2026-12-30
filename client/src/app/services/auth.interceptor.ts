@@ -14,6 +14,7 @@ export const jwtAuthenticationInterceptor: HttpInterceptorFn = (request, next) =
     || request.url.startsWith(`${environment.url}kanban/`)
     || request.url.startsWith(`${environment.url}sondages/`)
     || request.url.startsWith(`${environment.url}demandes-evenements`)
+    || request.url === `${environment.url}email/quota`
     || request.url === `${environment.url}config/getProps`;
 
   const authorization = isApiRequest && !isAuthenticationRequest && requiresAuthentication

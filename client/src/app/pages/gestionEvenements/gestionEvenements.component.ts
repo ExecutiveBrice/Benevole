@@ -12,10 +12,14 @@ import {
   AuthService,
   DemandeCreationEvenementService,
   EvenementService,
+  MailService,
+  QuotaMail,
   ToastService
 } from '../../services';
 import { ModalAccessGestionComponent } from '../../components/modalAccessGestion/modalAccessGestion.component';
+import { QuotaEmailComponent } from '../../components/quotaEmail/quotaEmail.component';
 import { BootstrapModalService } from '../../services/bootstrap-modal.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-gestionEvenements',
@@ -23,7 +27,7 @@ import { BootstrapModalService } from '../../services/bootstrap-modal.service';
   standalone: true,
   templateUrl: './gestionEvenements.component.html',
   styleUrls: ['./gestionEvenements.component.scss'],
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, QuotaEmailComponent],
   providers: [EvenementService],
 })
 export class GestionEvenementsComponent implements OnInit {
@@ -41,7 +45,11 @@ export class GestionEvenementsComponent implements OnInit {
   administrateurEnEdition?: AdministrateurConnecte;
   motDePasseEdition = '';
   nouvelAdministrateur: AdministrateurCreation = this.creerNouvelAdministrateur();
+  quotaMail: QuotaMail | null | undefined = null;
+  maximumMails: number | null = null;
+  enregistrementQuota = false;
   dialog = inject(BootstrapModalService);
+  private readonly mailService = inject(MailService);
 
   constructor(
     private toastr: ToastService,
@@ -103,7 +111,8 @@ export class GestionEvenementsComponent implements OnInit {
         this.superadmin = administrateur.superadmin;
         this.authorize = true;
         this.getAllEvenements();
-        if (this.superadmin) this.getDemandesCreation();
+        this.getDemandesCreation();
+        this.chargerQuotaMail();
       },
       error: (error: HttpErrorResponse) => {
         this.verificationEnCours = false;
@@ -117,6 +126,42 @@ export class GestionEvenementsComponent implements OnInit {
     });
   }
 
+  chargerQuotaMail(): void {
+    this.quotaMail = null;
+    this.mailService.getQuota().subscribe({
+      next: quota => this.appliquerQuotaMail(quota),
+      error: () => this.quotaMail = undefined,
+    });
+  }
+
+  enregistrerQuotaMail(): void {
+    if (this.enregistrementQuota) return;
+    const maximum = this.maximumMails;
+    if (maximum === null || !Number.isInteger(maximum) || maximum < 0 || maximum > 2147483647) {
+      this.toastr.error('Saisissez un nombre entier valide pour le plafond quotidien.', 'Paramétrage global');
+      return;
+    }
+
+    this.enregistrementQuota = true;
+    this.mailService.configurerQuota(maximum)
+      .pipe(finalize(() => this.enregistrementQuota = false))
+      .subscribe({
+        next: quota => {
+          this.appliquerQuotaMail(quota);
+          this.toastr.success('Quota e-mail enregistré.', 'Paramétrage global');
+        },
+        error: (error: HttpErrorResponse) => this.toastr.error(
+          error.error?.detail || (error.status === 400
+            ? 'Indiquez un plafond quotidien entier et supérieur ou égal à zéro.'
+            : 'Impossible d’enregistrer le quota e-mail.'), 'Paramétrage global'),
+      });
+  }
+
+  private appliquerQuotaMail(quota: QuotaMail): void {
+    this.quotaMail = quota;
+    this.maximumMails = quota.maximum;
+  }
+
   afficherGestionAdministrateurs(): void {
     this.afficherAdministrateurs = true;
     this.ajouterAdministrateur = false;
@@ -128,6 +173,7 @@ export class GestionEvenementsComponent implements OnInit {
     this.afficherAdministrateurs = false;
     this.ajouterAdministrateur = false;
     this.administrateurEnEdition = undefined;
+    this.chargerQuotaMail();
   }
 
   goToGestion(evenement: Evenement): void {
@@ -221,7 +267,13 @@ export class GestionEvenementsComponent implements OnInit {
         this.ajouterAdministrateur = false;
         this.getAllAdministrateurs();
       },
-      error: (error: HttpErrorResponse) => this.afficherErreur(error)
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 429) {
+          this.toastr.error('Le quota e-mail est épuisé. L’invitation n’a pas été envoyée.', 'Quota e-mail');
+        } else {
+          this.afficherErreur(error);
+        }
+      }
     });
   }
 

@@ -8,6 +8,8 @@ import brevoApi.TransactionalEmailsApi;
 import brevoModel.*;
 import com.wild.corp.model.Benevole;
 import com.wild.corp.model.Ressources.EmailRessource;
+import com.wild.corp.service.QuotaEmailService.QuotaDepasse;
+import com.wild.corp.service.QuotaEmailService.Reservation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +28,9 @@ public class EmailService {
     @Autowired
     ConfigService configService;
 
+    @Autowired
+    QuotaEmailService quotaEmailService;
+
     @Value("${BREVO_APIKEY_PRIVATE:}")
     private String brevoApiKey;
 
@@ -35,45 +40,51 @@ public class EmailService {
     public record EnvoiGestion(int total, int acceptes) {}
 
     public EnvoiGestion sendGestionMessage(EmailRessource email) {
+        int total = email.getTo().size();
+        Reservation reservation = quotaEmailService.reserver(total);
         int acceptes = 0;
-        for (Integer benevoleId : email.getTo()) {
-            Benevole benevole = benevoleService.findById(benevoleId);
-            if (benevole == null || benevole.getEmail() == null || benevole.getEmail().isBlank()) {
-                log.warn("E-mail de gestion ignoré : adresse absente pour le bénévole {}", benevoleId);
-                continue;
+        try {
+            for (Integer benevoleId : email.getTo()) {
+                if (envoyerAuBenevole(email, benevoleId)) {
+                    acceptes++;
+                }
             }
-
-            StringBuilder corpsMessage = new StringBuilder(email.getText());
-            if (Boolean.TRUE.equals(email.getRappel())) {
-                corpsMessage.append("<br><br>N'oubliez pas que vous vous êtes inscrit en tant que bénévole pour:<br>");
-                benevole.getCroisements().stream().forEach(croisement -> {
-
-                    corpsMessage.append(croisement.getStand().getNom().equals("tous") ? "N'importe quel stand" : croisement.getStand().getNom());
-                    corpsMessage.append(" - ");
-                    corpsMessage.append(croisement.getCreneau().getPlage());
-                    corpsMessage.append("<br>");
-                });
-
-            }
-
-            corpsMessage.append("<br />");
-            corpsMessage.append("Ceci est un mail automatique, veuillez utiliser le contact de cet évènement :");
-            corpsMessage.append("<br />");
-            corpsMessage.append(benevole.getEvenement().getContact());
-            corpsMessage.append(" - ");
-            corpsMessage.append(benevole.getEvenement().getContactEmail());
-            corpsMessage.append("<br />");
-            corpsMessage.append("<br />");
-            String eventUrl = configService.getEventUrl(benevole.getEvenement().getId());
-            corpsMessage.append("Vous pouvez revenir sur l'application à tous moments : <a href='" + eventUrl + "'>" + eventUrl + "</a>");
-            corpsMessage.append("<br />");
-
-            if (sendSingleMessage(List.of(benevole.getEmail().trim()), corpsMessage.toString(),
-                    email.getSubject(), benevole.getPrenom(), benevole.getNom())) {
-                acceptes++;
-            }
+            return new EnvoiGestion(total, acceptes);
+        } finally {
+            quotaEmailService.liberer(reservation, acceptes);
         }
-        return new EnvoiGestion(email.getTo().size(), acceptes);
+    }
+
+    private boolean envoyerAuBenevole(EmailRessource email, Integer benevoleId) {
+        Benevole benevole = benevoleService.findById(benevoleId);
+        if (benevole == null || benevole.getEmail() == null || benevole.getEmail().isBlank()) {
+            log.warn("E-mail de gestion ignoré : adresse absente pour le bénévole {}", benevoleId);
+            return false;
+        }
+
+        StringBuilder corpsMessage = new StringBuilder(email.getText());
+        if (Boolean.TRUE.equals(email.getRappel())) {
+            corpsMessage.append("<br><br>N'oubliez pas que vous vous êtes inscrit en tant que bénévole pour:<br>");
+            benevole.getCroisements().forEach(croisement -> {
+                corpsMessage.append(croisement.getStand().getNom().equals("tous") ? "N'importe quel stand" : croisement.getStand().getNom());
+                corpsMessage.append(" - ");
+                corpsMessage.append(croisement.getCreneau().getPlage());
+                corpsMessage.append("<br>");
+            });
+        }
+
+        corpsMessage.append("<br />");
+        corpsMessage.append("Ceci est un mail automatique, veuillez utiliser le contact de cet évènement :");
+        corpsMessage.append("<br />");
+        corpsMessage.append(benevole.getEvenement().getContact());
+        corpsMessage.append(" - ");
+        corpsMessage.append(benevole.getEvenement().getContactEmail());
+        corpsMessage.append("<br />");
+        corpsMessage.append("<br />");
+        String eventUrl = configService.getEventUrl(benevole.getEvenement().getId());
+        corpsMessage.append("Vous pouvez revenir sur l'application à tous moments : <a href='" + eventUrl + "'>" + eventUrl + "</a>");
+        corpsMessage.append("<br />");
+        return envoyerViaBrevo(List.of(benevole.getEmail().trim()), corpsMessage.toString(), email.getSubject());
     }
 
     /** Envoie un lien à usage unique ; le jeton n'est jamais écrit dans les logs. */
@@ -83,7 +94,7 @@ public class EmailService {
                 + "<p>Ce lien est valable 30 minutes et ne peut être utilisé qu'une fois.</p>"
                 + "<p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>";
 
-        singleMessage(List.of(email), message, "Réinitialisation de votre mot de passe", "", "");
+        sendSingleMessage(List.of(email), message, "Réinitialisation de votre mot de passe", "", "");
     }
 
     public void sendAdministratorInvitationMessage(String email, String resetUrl) {
@@ -91,16 +102,32 @@ public class EmailService {
                 + "<p><a href='" + resetUrl + "'>Choisir votre mot de passe</a></p>"
                 + "<p>Ce lien est valable 30 minutes et ne peut être utilisé qu'une fois.</p>";
 
-        singleMessage(List.of(email), message, "Invitation à administrer l'application", "", "");
-    }
-
-    public void singleMessage(List<String> destinataires, String text, String sujet, String prenom, String nom) {
-        sendSingleMessage(destinataires, text, sujet, prenom, nom);
+        envoyerAvecQuota(List.of(email), message, "Invitation à administrer l'application");
     }
 
     public boolean sendSingleMessage(List<String> destinataires, String text, String sujet, String prenom, String nom) {
+        try {
+            return envoyerAvecQuota(destinataires, text, sujet);
+        } catch (QuotaDepasse e) {
+            log.warn("E-mail automatique reporté ou ignoré : {}", e.getReason());
+            return false;
+        }
+    }
+
+    private boolean envoyerAvecQuota(List<String> destinataires, String text, String sujet) {
         if (destinataires == null || destinataires.isEmpty()) return false;
 
+        Reservation reservation = quotaEmailService.reserver(destinataires.size());
+        boolean accepte = false;
+        try {
+            accepte = envoyerViaBrevo(destinataires, text, sujet);
+            return accepte;
+        } finally {
+            quotaEmailService.liberer(reservation, accepte ? destinataires.size() : 0);
+        }
+    }
+
+    boolean envoyerViaBrevo(List<String> destinataires, String text, String sujet) {
         if (brevoApiKey == null || brevoApiKey.isBlank()) {
             log.error("BREVO_APIKEY_PRIVATE est absente : l'e-mail ne peut pas être envoyé");
             return false;

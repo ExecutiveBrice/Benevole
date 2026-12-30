@@ -1,5 +1,6 @@
-import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
-import {TransmissionService, EvenementService, FileService, ConfigService, AuthService} from '../../services';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {AsyncPipe} from '@angular/common';
+import {TransmissionService, EvenementService, FileService, ConfigService, AuthService, MailService} from '../../services';
 import {DomSanitizer} from '@angular/platform-browser';
 import {Evenement} from '../../models';
 import {Router, ActivatedRoute, RouterModule} from '@angular/router';
@@ -10,6 +11,7 @@ import {Editor, NgxEditorModule, Toolbar} from 'ngx-editor';
 import { ToastService } from '../../services';
 import {HttpErrorResponse} from "@angular/common/http";
 import { FontSelectComponent } from '../../components/fontSelect/fontSelect.component';
+import { QuotaEmailComponent } from '../../components/quotaEmail/quotaEmail.component';
 
 @Component({
   selector: 'app-gestionMajConfig',
@@ -21,13 +23,14 @@ import { FontSelectComponent } from '../../components/fontSelect/fontSelect.comp
     ConfigService
   ],
   imports: [FormsModule,
-    ImageCropperComponent, RouterModule, ReactiveFormsModule, NgxEditorModule, FontSelectComponent],
+    ImageCropperComponent, RouterModule, ReactiveFormsModule, NgxEditorModule, FontSelectComponent, AsyncPipe, QuotaEmailComponent],
 
   templateUrl: './gestionMajConfig.component.html',
   styleUrls: ['./gestionMajConfig.component.scss']
 })
 
 export class GestionMajConfigComponent implements OnInit {
+  readonly quotaMail$ = inject(MailService).quota$;
   subscription = new Subscription();
   authorize: boolean = false;
   evenement: Evenement = new Evenement();

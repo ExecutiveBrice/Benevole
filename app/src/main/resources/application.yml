@@ -12,6 +12,7 @@ spring:
       schema-locations:
         - classpath:remove-web-push.sql
         - classpath:remove-event-email-settings.sql
+        - classpath:email-quota.sql
   jpa:
     show_sql: false
     generate-ddl: true

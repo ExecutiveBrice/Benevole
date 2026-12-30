@@ -5,7 +5,7 @@ import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthService, ToastService, TransmissionService } from '../../services';
+import { AuthService, MailService, QuotaMail, ToastService, TransmissionService } from '../../services';
 import { BootstrapModalService } from '../../services/bootstrap-modal.service';
 import { GestionComponent } from './gestion.component';
 
@@ -75,6 +75,9 @@ describe('Envoi des e-mails de gestion', () => {
       imports: [GestionComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), TransmissionService]
     });
+    const mailService = TestBed.inject(MailService);
+    const quota = new Subject<QuotaMail>();
+    Object.defineProperty(mailService, 'quota$', { value: quota });
     spyOn(GestionComponent.prototype, 'ngOnInit');
     const fixture = TestBed.createComponent(GestionComponent);
     const component = fixture.componentInstance;
@@ -89,6 +92,14 @@ describe('Envoi des e-mails de gestion', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     const bouton: HTMLButtonElement = fixture.nativeElement.querySelector('button.btn-primary');
+    expect(bouton.disabled).toBeTrue();
+    quota.next({ maximum: 3, restants: 1 });
+    fixture.detectChanges();
+    expect(bouton.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Quota quotidien insuffisant pour les 2 destinataires sélectionnés.');
+    quota.next({ maximum: 3, restants: 2 });
+    fixture.detectChanges();
+    expect(bouton.disabled).toBeFalse();
     bouton.click();
 
     const requests = TestBed.inject(HttpTestingController);

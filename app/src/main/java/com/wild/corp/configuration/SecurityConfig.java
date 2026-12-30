@@ -39,7 +39,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/demandes-evenements", "/demandes-evenements/").permitAll()
                         .requestMatchers("/demandes-evenements/**").hasRole("ADMIN")
                         // Gestion des comptes et propriétés sensibles.
-                        .requestMatchers("/administrateurs/**", "/config/getProps").hasRole("ADMIN")
+                        .requestMatchers("/administrateurs/**", "/config/getProps", "/email/quota").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/auth/mot-de-passe/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/kanban/*/configuration").authenticated()
                         .requestMatchers(HttpMethod.POST, "/kanban/*/session").permitAll()
