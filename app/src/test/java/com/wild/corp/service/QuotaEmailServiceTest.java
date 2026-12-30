@@ -1,13 +1,12 @@
 package com.wild.corp.service;
 
+import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.time.LocalDate;
@@ -39,8 +38,10 @@ class QuotaEmailServiceTest {
                     """);
             jdbc.update("INSERT INTO email_quota (id, maximum, date_remise_a_zero, utilises) VALUES (1, 6, ?, 1)",
                     LocalDate.of(2000, 1, 1));
-            var migration = new ResourceDatabasePopulator(new ClassPathResource("email-quota.sql"));
-            migration.execute(db);
+            var migration = new SpringLiquibase();
+            migration.setDataSource(db);
+            migration.setChangeLog("classpath:db/changelog/db.changelog-master.xml");
+            migration.afterPropertiesSet();
             contexte.register(Transactions.class);
             contexte.registerBean(QuotaEmailService.class, () -> new QuotaEmailService(jdbc));
             contexte.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(db));
@@ -70,7 +71,7 @@ class QuotaEmailServiceTest {
             assertEquals(3L, service.consulter().restants());
             service.reserver(1);
             service.liberer(ancienneReservation, 0);
-            migration.execute(db);
+            migration.afterPropertiesSet();
             assertEquals(2L, service.consulter().restants());
         } finally {
             db.shutdown();

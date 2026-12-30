@@ -30,11 +30,8 @@ class SondageIntegrationTest {
     void publieUnSondageEtConserveLesReponsesParVersion() throws Exception {
         try (var contexte = new SpringApplicationBuilder(BenevoleWebApp.class).run(
                 "--server.port=0",
-                "--spring.datasource.url=jdbc:h2:mem:sondage",
-                "--spring.datasource.driver-class-name=org.h2.Driver",
-                "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-                "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--spring.sql.init.mode=never");
+                "--spring.datasource.url=jdbc:h2:mem:sondage;MODE=PostgreSQL",
+                "--spring.datasource.driver-class-name=org.h2.Driver");
              var client = HttpClient.newHttpClient()) {
             var evenements = contexte.getBean(EvenementRepository.class);
             var source = evenements.save(new Evenement());

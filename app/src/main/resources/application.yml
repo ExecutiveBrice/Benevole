@@ -6,25 +6,13 @@ spring:
     username: ${DB_USER:benevoles}
     password: ${DB_PASSWORD:benevolespass}
     driver-class-name: org.postgresql.Driver
-  sql:
-    init:
-      mode: always
-      schema-locations:
-        - classpath:remove-web-push.sql
-        - classpath:remove-event-email-settings.sql
-        - classpath:email-quota.sql
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
   jpa:
-    show_sql: false
-    generate-ddl: true
     hibernate:
-      ddl-auto: update
-      show_sql: false
-      format_sql: true
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+      ddl-auto: validate
 
-image-storage-dir: C:\Users\brice\IdeaProjects\Benevole
+image-storage-dir: .
 
 server:
   port: 8006

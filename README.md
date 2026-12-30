@@ -74,7 +74,7 @@ export APP_FRONTEND_URL='http://localhost:4200/#/'
 mvn spring-boot:run -Dspring-boot.run.arguments="--image-storage-dir=$PWD/target/images"
 ```
 
-L’API écoute sur `http://localhost:8006`. Hibernate initialise le schéma au démarrage. Le compte est créé avec les droits de super-administrateur si cette adresse est absente de la base. Après sa création, les deux variables d’initialisation peuvent être retirées des prochains démarrages.
+L’API écoute sur `http://localhost:8006`. Liquibase initialise le schéma au démarrage, puis Hibernate le valide. Le compte est créé avec les droits de super-administrateur si cette adresse est absente de la base. Après sa création, les deux variables d’initialisation peuvent être retirées des prochains démarrages.
 
 ### 3. Démarrer le client
 
@@ -119,6 +119,14 @@ docker compose up -d --build
 ```
 
 Après le déploiement, ouvrez `https://<votre-domaine>/benevoles/` et vérifiez l’accès à l’accueil, à l’espace organisateur et aux pages d’événement. Les fichiers copiés à côté du Dockerfile sont des fichiers de préparation du déploiement.
+
+### Migrations de la base de données
+
+Comme dans Adhesion, le [changelog principal](app/src/main/resources/db/changelog/db.changelog-master.xml) inclut les migrations dans leur ordre d’application. Maven embarque ces fichiers dans le JAR. Compose attend que PostgreSQL soit disponible avant de lancer l’API, qui applique automatiquement les migrations en attente et les enregistre dans `databasechangelog`.
+
+Pour le premier déploiement avec Liquibase, sauvegardez la base PostgreSQL existante, puis démarrez l’API avec la nouvelle configuration. Les migrations reprennent les tables existantes, ajoutent les éléments manquants et exécutent une fois les anciens scripts de nettoyage. Le compte PostgreSQL de l’API doit pouvoir créer et modifier les objets du schéma.
+
+Pour faire évoluer le schéma, ajoutez un changelog XML numéroté dans `app/src/main/resources/db/changelog` et déclarez-le à la fin du changelog principal. Après déploiement, ajoutez un nouveau changeset pour toute correction.
 
 ## Développement et dépannage
 

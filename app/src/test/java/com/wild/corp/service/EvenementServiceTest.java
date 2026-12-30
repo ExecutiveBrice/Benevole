@@ -17,11 +17,8 @@ class EvenementServiceTest {
     void enregistreIndependammentLeMasquageDuPlanningEtSonMessage() {
         try (var context = new SpringApplicationBuilder(BenevoleWebApp.class).run(
                 "--server.port=0",
-                "--spring.datasource.url=jdbc:h2:mem:parametres-planning",
-                "--spring.datasource.driver-class-name=org.h2.Driver",
-                "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-                "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--spring.sql.init.mode=never")) {
+                "--spring.datasource.url=jdbc:h2:mem:parametres-planning;MODE=PostgreSQL",
+                "--spring.datasource.driver-class-name=org.h2.Driver")) {
             var repository = context.getBean(EvenementRepository.class);
             var service = context.getBean(EvenementService.class);
             var evenement = repository.save(new Evenement());

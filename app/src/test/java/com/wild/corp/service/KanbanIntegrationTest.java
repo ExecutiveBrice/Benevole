@@ -37,11 +37,8 @@ class KanbanIntegrationTest {
     void lesTableauxSontIsolesEtConservesApresDesactivation() throws Exception {
         try (var context = new SpringApplicationBuilder(BenevoleWebApp.class).run(
                 "--server.port=0",
-                "--spring.datasource.url=jdbc:h2:mem:kanban",
-                "--spring.datasource.driver-class-name=org.h2.Driver",
-                "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-                "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--spring.sql.init.mode=never")) {
+                "--spring.datasource.url=jdbc:h2:mem:kanban;MODE=PostgreSQL",
+                "--spring.datasource.driver-class-name=org.h2.Driver")) {
             var service = context.getBean(KanbanService.class);
             var evenements = context.getBean(EvenementRepository.class);
             var comptes = context.getBean(AdministrateurRepository.class);

@@ -25,9 +25,6 @@ class AdministrateurBenevoleIntegrationTest {
                 "--server.port=0",
                 "--spring.datasource.url=jdbc:h2:mem:administrateurBenevole;MODE=PostgreSQL",
                 "--spring.datasource.driver-class-name=org.h2.Driver",
-                "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-                "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--spring.sql.init.schema-locations=classpath:email-quota.sql",
                 "--app.bootstrap-admin.username=",
                 "--app.bootstrap-admin.password=",
                 "--BREVO_APIKEY_PRIVATE=")) {

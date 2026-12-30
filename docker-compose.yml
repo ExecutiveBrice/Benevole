@@ -32,7 +32,8 @@ services:
       context: ./app
     env_file: .env
     depends_on:
-      - db_benevole
+      db_benevole:
+        condition: service_healthy
     volumes:
       - /home/ubuntu/benevole/img/:/home/ubuntu/benevole/
     environment:
@@ -66,6 +67,12 @@ services:
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_DB=${DB_NAME}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     ports:          #supprimer en remote
       - "8106:5432" #supprimer en remote
     volumes:
